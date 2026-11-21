@@ -4,6 +4,7 @@
 //   docs/architecture.md  -> docs/html/architecture.html
 //   docs/dev/*.md         -> docs/html/dev/*.html   (README.md -> index.html)
 //   docs/prod/*.md        -> docs/html/prod/*.html
+//   docs/roadmaps/*.md    -> docs/html/roadmaps/*.html
 //   + docs/html/index.html and docs/html/assets/mermaid.min.js
 //
 // Each page is self-contained (inline CSS, images embedded as data URIs) except
@@ -26,12 +27,17 @@ const ORDER = {
   prod: ["README.md", "requirements.md", "dns-and-vps.md", "first-deploy.md", "ssl.md", "keycloak.md",
          "admin-consoles.md", "update-and-rollback.md", "backup-restore.md", "logging-monitoring.md",
          "security-checklist.md"],
+  // Recommended learning path (docs/roadmaps/README.md)
+  roadmaps: ["README.md", "deploy-and-ops.md", "frontend.md", "auth-keycloak.md", "backend.md",
+             "database-postgres.md", "messaging-rabbitmq.md", "face-recognition.md", "file-api.md",
+             "nginx-and-tls.md"],
 };
 
 const SECTIONS = [
   { key: "", title: "Overview", files: ["architecture.md"] },
   { key: "dev", title: "Development", files: listMarkdown("dev") },
   { key: "prod", title: "Production", files: listMarkdown("prod") },
+  { key: "roadmaps", title: "Component roadmaps", files: listMarkdown("roadmaps") },
 ];
 
 function listMarkdown(dir) {

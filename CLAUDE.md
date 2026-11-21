@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Educational/portfolio surveillance simulation: users report sightings (photo + map location) of wanted persons scraped from the public FBI API; a Python service runs face recognition asynchronously and the .NET backend pushes real-time alerts over SignalR. Code comments and log messages are largely in Romanian.
 
-Monorepo with four app services plus infrastructure, wired together by Docker Compose (base `docker-compose.yaml` + a dev or prod overlay). Full documentation is in `docs/` (`docs/architecture.md`, `docs/dev/`, `docs/prod/`); keep it in sync when changing behavior it describes.
+Monorepo with four app services plus infrastructure, wired together by Docker Compose (base `docker-compose.yaml` + a dev or prod overlay). Full documentation is in `docs/` (`docs/architecture.md`, `docs/dev/`, `docs/prod/`, and `docs/roadmaps/`: one maintainer guide per component with file map, recipes, pitfalls and an improvement roadmap); keep it in sync when changing behavior it describes. Known bugs found while writing the roadmaps are listed in `TODO.md`.
 
 | Dir | Service | Stack | Port |
 |---|---|---|---|
@@ -90,7 +90,7 @@ The face vector index lives at `FACE_INDEX_PATH` (Docker: named volume `face_ind
 
 ### Backend (`fbi-backend/`)
 - Layering: `controllers/` → `services/` (interface + impl, registered scoped in `Program.cs`) → `Data/AppDbContext`. Services return `ServiceResult<T>` / `OperationStatus`. Controllers wrap results in `ApiResponse<T>.Success(...)` / `.Error(...)` (`utils/ApiResponse.cs`). Validation errors are also reshaped into `ApiResponse` through `InvalidModelStateResponseFactory`. The frontend expects this envelope (`src/types/api.ts`).
-- FluentValidation validators in `validators/` run automatically. AutoMapper profiles live in `Mappers/`.
+- FluentValidation validators in `validators/` run automatically. `Mappers/` holds hand-written entity → DTO extension methods (`ToSummaryDto`, `ToDetailDto`, `toReportDto`); AutoMapper is registered (`AddAutoMapper`) but has no profiles.
 - `FbiScraperService` (hosted `BackgroundService`) pages through `https://api.fbi.gov/wanted/v1/list` every 24h and upserts `WantedPerson` with its images, files, aliases and subjects. Whether it also runs at startup is set by `Scraper:RunAtStartup` (env `SCRAPER_RUN_AT_STARTUP`): `auto` (default) only when `WantedPersons` is empty, `always`, or `never`.
 - `PdfGenerator` (QuestPDF) builds the `/{id}/dossier` download.
 - `Program.cs` runs `Database.Migrate()` on startup and rethrows on failure (the container exits). Swagger is enabled only when `ASPNETCORE_ENVIRONMENT=Development` (the dev compose overlay sets it).
@@ -98,11 +98,11 @@ The face vector index lives at `FACE_INDEX_PATH` (Docker: named volume `face_ind
 
 ### Auth
 - Keycloak is the identity provider. `AuthService.Login` performs a password-grant against `Keycloak:TokenUrl` server-side, and the frontend stores the returned JWT in `localStorage["token"]`. User listing and registration go through the Keycloak admin REST client using the client's service account (`ClientCredentialsFlow`), which needs `realm-management` roles `view-users`, `manage-users`, `view-realm` (set in `keycloak/realm-export.json`). `Keycloak:Admin`/`AdminPassword` are only read by the unused `GetAdminToken()`.
-- JWT validation skips issuer/audience checks (Docker vs. localhost hostnames). `OnTokenValidated` copies Keycloak `realm_access.roles` into .NET role claims. Use `[Authorize(Roles = nameof(Role.ADMIN))]` with the `utils/Roles.cs` enum (`USER`, `ADMIN`).
+- JWT validation skips issuer/audience checks (Docker vs. localhost hostnames). `OnTokenValidated` copies Keycloak `realm_access.roles` into .NET role claims. Use `[Authorize(Roles = nameof(Role.ADMIN))]` with the `utils/Roles.cs` enum (only `USER` and `ADMIN` exist in the realm; `DEV`, `SUPER_ADMIN`, `GUEST` are unused enum members).
 - SignalR hub `/hubs/surveillance` receives the token via the `access_token` query string. On connect, `SurveilanceHub` maps the user's `sub` to connection IDs (`ConnectionMapping`, an in-memory singleton) and adds the connection to the `Users` or `Admins` group.
 
 ### Frontend (`fbi-frontend/`)
-- Pages live in `app/`. Shared code lives in `src/` (imported as `@/src/...`): components (`AuthGuard.tsx` builds the single SignalR hub connection and shows toast + sound on `ReceiveActivity`), `context/SignalRContext.tsx` (exposes the connection), `lib/api-client.ts` (`authFetch` adds the bearer token and redirects to `/auth/login` on 401), and `types/`.
+- Pages live in `app/`. Shared code lives in `src/` (imported as `@/src/...`): components (`AuthGuard.tsx` builds the single SignalR hub connection and shows a toast on `ReceiveActivity`; the alert sound plays only on `ReceiveUrgentAlert`, which the backend never sends), `context/SignalRContext.tsx` (exposes the connection), `lib/api-client.ts` (`authFetch` adds the bearer token and redirects to `/auth/login` on 401), and `types/`.
 - All config comes from `NEXT_PUBLIC_*` vars, which are baked in at build time. `docker-compose.build.yml` passes them as Docker build `args` (URLs derived from `PUBLIC_URL`: from `.env` in dev, `https://$DOMAIN` from the PC's `.env.prod` in `release-build.sh`; `NEXT_PUBLIC_FILE_API_KEY` = `API_KEY_SHARED`), so changing them requires rebuilding the frontend image (prod: `release-build` + `release-push`).
 - Leaflet map components (`MapInner`, `RouteMapInner`) are client-only inner components wrapped by modal components.
 

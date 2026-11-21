@@ -97,6 +97,7 @@ The first build takes a while (the AI image includes TensorFlow). More in the
 | [Architecture](docs/architecture.md) | Diagrams, services and ports, sighting → face recognition → SignalR flow, nginx routes, the Python ↔ EF Core coupling |
 | [Development](docs/dev/README.md) | Local setup (Docker and per service), environment variables, Keycloak, EF migrations, manual testing, troubleshooting |
 | [Production](docs/prod/README.md) | VPS requirements, DNS, server setup, TLS, first deploy, Keycloak, admin consoles over SSH, updates and rollback, backup/restore, monitoring, security checklist |
+| [Component roadmaps](docs/roadmaps/README.md) | One guide per component for maintaining and extending it: file map, concepts (with TypeScript analogies), recipes, pitfalls, troubleshooting, improvement roadmap, exercises, plus a recommended learning path |
 
 HTML versions with navigation and rendered diagrams: run
 `scripts/build-docs.sh` (or `.ps1`), then open `docs/html/index.html`.

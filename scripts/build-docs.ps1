@@ -2,7 +2,7 @@
 .SYNOPSIS
     Genereaza documentatia HTML (docs/html/) din Markdown-ul din docs/.
 .DESCRIPTION
-    Converteste docs/architecture.md, docs/dev/*.md si docs/prod/*.md in pagini
+    Converteste docs/architecture.md, docs/dev/*.md, docs/prod/*.md si docs/roadmaps/*.md in pagini
     HTML (cuprins lateral, diagrame Mermaid randate, fara CDN). Foloseste Node.js
     local daca exista, altfel un container node:20-alpine.
     Rezultatul: docs\html\index.html

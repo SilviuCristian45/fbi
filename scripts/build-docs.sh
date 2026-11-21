@@ -7,7 +7,7 @@ usage() {
   cat <<'USAGE'
 Utilizare: scripts/build-docs.sh [optiuni]
 
-Converteste docs/architecture.md, docs/dev/*.md si docs/prod/*.md in pagini
+Converteste docs/architecture.md, docs/dev/*.md, docs/prod/*.md si docs/roadmaps/*.md in pagini
 HTML in docs/html/ (cuprins lateral, diagrame Mermaid randate, fara CDN).
 Markdown-ul e sursa; docs/html/ e in .gitignore si se regenereaza oricand.
 Deschide rezultatul: docs/html/index.html

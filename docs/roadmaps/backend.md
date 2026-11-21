@@ -508,8 +508,11 @@ Example: Python publishes `face-index-updated` after a sync.
   replicas would break targeted alerts. `Remove(userId)` drops *all* of a
   user's connections when any one tab disconnects, so a user with two tabs stops
   getting `ReceiveActivity` after closing one.
+- **The hub has no `[Authorize]`** (and `MapHub` no `.RequireAuthorization()`):
+  anonymous clients can connect, and a client with an expired token reconnects
+  silently as anonymous (no groups, no targeted alerts).
 - **`ReportProcessed` and `ReceiveLocation` go to every client**, regardless of
-  role. `AnalysisFinishedConsumer` ignores `Success` and always says `COMPLETED`.
+  role (anonymous ones included). `AnalysisFinishedConsumer` ignores `Success` and always says `COMPLETED`.
 - **A failed analysis never reaches the backend.** If python-ai can't download
   the photo, it acks the message without publishing: the report stays
   `Pending` forever and no event fires. `ReportStatus.Failed` is never written.
@@ -565,7 +568,8 @@ Already fixed (from git history), so you recognise them if they come back:
 | Wanted list empty | Scraper still running, failed, or skipped (`auto` with existing rows) | Logs: `Descarc pagina`, `Eroare la apelul FBI`, `A crăpat Scraper-ul FBI!` | Wait; check outbound internet; `SCRAPER_RUN_AT_STARTUP=always` |
 | Reports stay `Pending` | No consumer on a queue; python-ai failed; queue name mismatch | RabbitMQ console (consumers, ready messages); `scripts/healthcheck.sh --dev`; python-ai logs | See [face-recognition.md](face-recognition.md) and [messaging-rabbitmq.md](messaging-rabbitmq.md) |
 | Report saved but no `AnalyzeFaceCommand` sent | `FileUrl` empty or `"no image"` (by design) | `SELECT "FileUrl" FROM "LocationWantedPersons" ORDER BY "Id" DESC LIMIT 5;` | Upload a photo first |
-| No live updates in the UI | SignalR connection failed (token, nginx `/hubs/` upgrade); event name mismatch | Devtools → Network → WS; backend log `=== CLAIMS IN TOKEN ===` | Fix the token / route; compare event names |
+| No live updates in the UI | SignalR connection failed (nginx `/hubs/` upgrade); event name mismatch | Devtools → Network → WS; backend log `=== CLAIMS IN TOKEN ===` | Fix the route; compare event names |
+| Broadcasts arrive but no nearby alerts / admin activity | Token missing or expired: the hub accepts anonymous connections, so no user id and no groups | Backend log `Nu am putut extrage UserId-ul din token!` | Log in again; see [auth-keycloak.md](auth-keycloak.md) |
 | Nearby alert not received | No `Users` row (location never saved); farther than 10 km; user not connected or one of two tabs closed | `SELECT * FROM "Users";`; log `Distance to admin ...` | Save location on the my-location page; reload the page |
 | New user missing from the admin users list | 300-minute cache in `GetAllUsers` | Log `citim useri din RAM` | Restart the backend or wait |
 | `dotnet ef` fails with a connection error | Command needs the DB (`database update`, `migrations list`) | Error text | Set `ConnectionStrings__DefaultConnection` to `localhost:15433` ([Migrations](../dev/migrations.md#tooling)) |

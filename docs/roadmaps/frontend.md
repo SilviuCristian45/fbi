@@ -1,6 +1,6 @@
 # Frontend (`fbi-frontend/`)
 
-The browser UI ("Sightline"): wanted list, person pages, sighting reports with
+The browser UI ("Martor"): wanted list, person pages, sighting reports with
 a map and a photo, live alerts, and two admin pages (reports, statistics).
 Next.js 16 App Router, React 19, Tailwind 4. You know the stack; this guide
 covers **this app's conventions** and the places where it touches other

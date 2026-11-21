@@ -10,7 +10,7 @@ deployable after each one.
 
 ## 1. Summary
 
-The app (UI brand: **Sightline**) already covers the full loop of a sighting:
+The app (UI brand: **Martor**, Romanian for "witness") already covers the full loop of a sighting:
 browse wanted persons, report a sighting with a photo and a map location, run
 face recognition asynchronously, and push live updates. It runs in production
 with scripts for release, rollback and backup.

@@ -17,7 +17,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Sightline", template: "%s · Sightline" },
+  title: { default: "Martor", template: "%s · Martor" },
   description:
     "Report sightings of people on the public FBI wanted list and get real-time alerts when a photo matches. Educational project, not affiliated with the FBI.",
   // Imaginile persoanelor sunt hotlink-uri catre fbi.gov, care da 403 daca primeste Referer de pe alt domeniu

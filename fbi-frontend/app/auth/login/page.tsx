@@ -71,7 +71,7 @@ export default function LoginPage() {
         <div className="hidden justify-end lg:flex"><ThemeToggle /></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
           <h2 className="text-3xl font-extrabold tracking-tight">Sign in</h2>
-          <p className="mt-2 text-muted">Use the account you received for Sightline.</p>
+          <p className="mt-2 text-muted">Use the account you received for Martor.</p>
 
           {error && (
             <div role="alert" className="mt-6 flex gap-3 rounded-md border border-alert bg-alert-soft p-3 text-sm">

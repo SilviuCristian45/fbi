@@ -1,8 +1,8 @@
-# Propunere: Sightline, raportare de observări cu recunoaștere facială
+# Propunere: Martor, raportare de observări cu recunoaștere facială
 
 ## Pe scurt
 
-**Sightline** este o aplicație web în care utilizatorii raportează că au văzut o persoană căutată: încarcă o fotografie și marchează locul pe hartă. Sistemul analizează automat fotografia cu recunoaștere facială, o compară cu baza de persoane căutate și anunță în timp real operatorii și utilizatorii din apropiere.
+**Martor** este o aplicație web în care utilizatorii raportează că au văzut o persoană căutată: încarcă o fotografie și marchează locul pe hartă. Sistemul analizează automat fotografia cu recunoaștere facială, o compară cu baza de persoane căutate și anunță în timp real operatorii și utilizatorii din apropiere.
 
 Datele despre persoanele căutate sunt preluate din **API-ul public FBI Wanted**. Proiectul este o simulare educațională / de portofoliu, nu un instrument operațional.
 

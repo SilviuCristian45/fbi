@@ -23,6 +23,9 @@ Python, Keycloak, RabbitMQ and ops get analogies with TypeScript/Node.
 | [nginx-and-tls.md](nginx-and-tls.md) | `nginx/` + `certbot` | nginx 1.30, Let's Encrypt | add a route, debug a 502, renew a certificate |
 | [deploy-and-ops.md](deploy-and-ops.md) | compose files + `scripts/` | Docker Compose, bash | release, roll back, recover, monitor |
 
+What to build next, at product level (milestones, feature specs, priorities,
+first sessions): [product-roadmap.md](product-roadmap.md).
+
 ## Dependency map
 
 Arrows read "depends on / calls". Solid arrows are runtime calls, dashed

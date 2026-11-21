@@ -28,7 +28,7 @@ const ORDER = {
          "admin-consoles.md", "update-and-rollback.md", "backup-restore.md", "logging-monitoring.md",
          "security-checklist.md"],
   // Recommended learning path (docs/roadmaps/README.md)
-  roadmaps: ["README.md", "deploy-and-ops.md", "frontend.md", "auth-keycloak.md", "backend.md",
+  roadmaps: ["README.md", "product-roadmap.md", "deploy-and-ops.md", "frontend.md", "auth-keycloak.md", "backend.md",
              "database-postgres.md", "messaging-rabbitmq.md", "face-recognition.md", "file-api.md",
              "nginx-and-tls.md"],
 };

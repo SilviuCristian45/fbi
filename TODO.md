@@ -51,3 +51,37 @@ Verification:
 - report the new size, uncompressed and gzip.
 
 Commit it separately.
+
+## 3. Known bugs (found while writing roadmaps)
+
+Found by reading the code (Nov 2026), not fixed yet. Each entry links to the
+guide that explains the context and where to start.
+
+### Backend
+
+- **`reportLocation` returns 200 on failure.** Its `catch` returns
+  `new OperationStatus(false)`, which the implicit conversion turns into a
+  successful `ServiceResult`: the client gets HTTP 200 with
+  `data.isSuccess = false`. `GetSightings` does the same (empty list on error).
+  [backend.md](docs/roadmaps/backend.md#6-pitfalls-and-couplings)
+- **Login usernames are limited to 10 characters.** `CreateLoginValidator`
+  enforces 2–10 characters (password 2–20), so longer Keycloak usernames can't
+  log in through the API. [backend.md](docs/roadmaps/backend.md#6-pitfalls-and-couplings)
+- **Multi-tab users lose nearby alerts.** `ConnectionMapping.Remove(userId)`
+  drops all of a user's connections when any one tab disconnects.
+  [backend.md](docs/roadmaps/backend.md#8-improvement-roadmap) (item 10)
+- **Reports stuck in `Pending`.** When python-ai can't download the photo it
+  acks the message without publishing a result: the report stays `Pending`, no
+  `ReportProcessed` event is sent, and `ReportStatus.Failed` is never written.
+  [backend.md](docs/roadmaps/backend.md#8-improvement-roadmap) (item 5)
+- **`GetAllUsers` paging and cache.** It passes `PageNumber` as Keycloak's
+  `first` (an offset), and caches results for 300 minutes, so pages are wrong
+  and new users don't appear for hours.
+  [backend.md](docs/roadmaps/backend.md#8-improvement-roadmap) (item 12)
+- **No unique constraints.** `WantedPersons.ExternalId` and
+  (`SaveWantedPersons.UserId`, `WantedPersonId`) are not unique: saving a
+  favourite twice inserts two rows.
+  [backend.md](docs/roadmaps/backend.md#8-improvement-roadmap) (item 9)
+- **`/secure-data` always returns 403.** It requires role `admin` in lowercase;
+  the realm roles are uppercase. Demo endpoint, can be deleted.
+  [backend.md](docs/roadmaps/backend.md#2-file-map)

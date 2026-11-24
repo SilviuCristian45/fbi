@@ -150,6 +150,7 @@ public class AuthService : IAuthService
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
+			Console.WriteLine($"Keycloak Error: {errorContent}");
             return ApiResponse<LoginResponse>.Error($"Keycloak Error: {errorContent}");
         }
 
@@ -158,6 +159,7 @@ public class AuthService : IAuthService
 
         if (tokenData == null)
         {
+			Console.WriteLine("Token data null. Problema la keycloak");
             return ApiResponse<LoginResponse>.Error("Răspuns invalid de la server.");
         }
 

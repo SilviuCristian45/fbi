@@ -30,7 +30,7 @@ public class AuthController : ControllerBase
         var result = await _authService.LoginAsync(request);
         if (result.Type == Utils.ResponseType.Error)
         {
-            return BadRequest(result);
+            return BadRequest(ApiResponse<string>.Error("Logare esuata, posibil credentiale gresite"));
         }
        return Ok(result);
     }

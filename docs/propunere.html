@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propunere Sightline</title>
+<meta name="description" content="Sightline: raportare de observări cu recunoaștere facială. Propunere de proiect.">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --text: #1a1f29;
+    --muted: #5b6475;
+    --border: #dde2ea;
+    --accent: #2f5bd3;
+    --accent-soft: #e6ecfb;
+    --warn: #9a5b00;
+    --warn-soft: #fff4e0;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1218;
+      --surface: #171b23;
+      --surface-2: #1e232d;
+      --text: #e6e9ef;
+      --muted: #9aa3b5;
+      --border: #2a303c;
+      --accent: #7b9cff;
+      --accent-soft: #1c2640;
+      --warn: #f0b45a;
+      --warn-soft: #2a2114;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1218;
+    --surface: #171b23;
+    --surface-2: #1e232d;
+    --text: #e6e9ef;
+    --muted: #9aa3b5;
+    --border: #2a303c;
+    --accent: #7b9cff;
+    --accent-soft: #1c2640;
+    --warn: #f0b45a;
+    --warn-soft: #2a2114;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 64px 0 48px;
+  }
+  .eyebrow {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 6vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    margin: 18px 0 12px;
+  }
+  .hero .sub {
+    font-size: clamp(18px, 2.4vw, 21px);
+    color: var(--muted);
+    margin: 0;
+    max-width: 680px;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .tags span {
+    font-size: 13px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 9px;
+    background: var(--surface-2);
+  }
+
+  /* Table of contents */
+  nav.toc {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  nav.toc .wrap {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    scrollbar-width: none;
+  }
+  nav.toc a {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  nav.toc a:hover { color: var(--text); background: var(--surface-2); }
+  .theme-btn {
+    margin-left: auto;
+    flex: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+
+  main { padding: 24px 0 80px; }
+  section { padding-top: 40px; scroll-margin-top: 56px; }
+  h2 {
+    font-size: 28px;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+    margin: 0 0 16px;
+  }
+  h3 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; }
+  strong { font-weight: 650; }
+  code {
+    font: 0.88em ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .lead {
+    font-size: 19px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .lead p:last-child { margin-bottom: 0; }
+
+  /* Steps */
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    counter-reset: step;
+  }
+  .steps li {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--surface);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .steps h3 { font-size: 17px; }
+  .steps p { font-size: 15px; color: var(--muted); margin: 0; }
+
+  .note {
+    font-size: 15.5px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 12px 16px;
+  }
+  .note.warn { background: var(--warn-soft); color: var(--warn); }
+
+  /* Screens */
+  .screen { margin: 36px 0 0; }
+  .screen h3 { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .screen p { color: var(--muted); }
+  figure { margin: 14px 0 0; }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    cursor: zoom-in;
+    background: var(--surface);
+  }
+  figcaption { font-size: 14px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  /* Feature cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 { font-size: 17px; color: var(--accent); }
+  .card p { font-size: 15.5px; margin: 0; }
+
+  ul.clean { padding-left: 20px; margin: 0 0 14px; }
+  ul.clean li { margin-bottom: 8px; }
+  ul.clean li::marker { color: var(--accent); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  hr { border: 0; border-top: 1px solid var(--border); margin: 56px 0 0; }
+
+  footer { border-top: 1px solid var(--border); padding: 24px 0 40px; font-size: 14px; color: var(--muted); }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    place-items: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, .82);
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: grid; }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    header.hero { padding: 40px 0 32px; }
+    h2 { font-size: 24px; }
+    .lead { padding: 18px; font-size: 17px; }
+    td:first-child { white-space: normal; }
+  }
+
+  @media print {
+    nav.toc, .lightbox { display: none !important; }
+    body { background: #fff; color: #000; font-size: 12pt; }
+    header.hero { padding: 0 0 16px; }
+    .screen, .card, .steps li, figure { break-inside: avoid; }
+    figure img, .card, .steps li, .lead { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Propunere de proiect</span>
+    <h1>Sightline</h1>
+    <p class="sub">Raportare de observări cu recunoaștere facială, alertă în timp real pentru operatori și utilizatorii din apropiere.</p>
+    <div class="tags">
+      <span>.NET 9</span><span>Python · DeepFace</span><span>Next.js 16</span><span>RabbitMQ</span><span>SignalR</span><span>Keycloak</span><span>Docker</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Cuprins">
+  <div class="wrap">
+    <a href="#pe-scurt">Pe scurt</a>
+    <a href="#problema">Problema</a>
+    <a href="#solutia">Soluția</a>
+    <a href="#aplicatia">Aplicația</a>
+    <a href="#demonstreaza">Ce demonstrează</a>
+    <a href="#stadiu">Stadiu</a>
+    <a href="#extindere">Extindere</a>
+    <a href="#etica">Limite și etică</a>
+    <a href="#arhitectura">Arhitectură</a>
+    <button class="theme-btn" type="button" id="themeBtn" aria-label="Schimbă tema">◐ Temă</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="pe-scurt">
+    <h2>Pe scurt</h2>
+    <div class="lead">
+      <p><strong>Sightline</strong> este o aplicație web în care utilizatorii raportează că au văzut o persoană căutată: încarcă o fotografie și marchează locul pe hartă. Sistemul analizează automat fotografia cu recunoaștere facială, o compară cu baza de persoane căutate și anunță în timp real operatorii și utilizatorii din apropiere.</p>
+      <p>Datele despre persoanele căutate sunt preluate din <strong>API-ul public FBI Wanted</strong>. Proiectul este o simulare educațională / de portofoliu, nu un instrument operațional.</p>
+    </div>
+  </section>
+
+  <section id="problema">
+    <h2>Problema</h2>
+    <p>Când o persoană căutată e văzută, informația ajunge greu și încet la cine trebuie: telefon, e-mail, formulare, fără locație precisă și fără nicio verificare a pozei. Operatorul primește multe semnalări și nu are cum să le prioritizeze rapid.</p>
+  </section>
+
+  <section id="solutia">
+    <h2>Soluția</h2>
+    <ol class="steps">
+      <li>
+        <h3>Raportare</h3>
+        <p>Utilizatorul încarcă o fotografie și alege locația pe hartă.</p>
+      </li>
+      <li>
+        <h3>Alertă imediată</h3>
+        <p>Raportul apare instant la toți cei conectați. Utilizatorii aflați la mai puțin de 10 km primesc o notificare (toast + sunet).</p>
+      </li>
+      <li>
+        <h3>Analiză automată</h3>
+        <p>În fundal, un serviciu AI detectează fața din poză și o compară cu fețele persoanelor căutate (top 5 potriviri, cu scor de similaritate).</p>
+      </li>
+      <li>
+        <h3>Rezultat</h3>
+        <p>Raportul e marcat ca procesat, potrivirile sunt salvate, iar interfața se actualizează singură.</p>
+      </li>
+    </ol>
+    <p class="note">Raportarea nu așteaptă analiza AI: utilizatorul primește confirmarea imediat, iar recunoașterea rulează în fundal.</p>
+  </section>
+
+  <section id="aplicatia">
+    <h2>Cum arată aplicația</h2>
+
+    <div class="screen">
+      <h3>Autentificare</h3>
+      <p>Conturi cu roluri (utilizator / administrator). Ecranul de login explică pe scurt ce face aplicația.</p>
+      <figure><img src="propunere/login.png" alt="Ecranul de autentificare" loading="lazy"><figcaption>Ecranul de autentificare</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Lista persoanelor căutate</h3>
+      <p>Peste 1.200 de persoane, sincronizate automat zilnic din API-ul FBI, cu căutare după nume sau descriere. Orice persoană poate fi salvată în lista proprie de urmărire sau raportată direct din card.</p>
+      <figure><img src="propunere/acasa.png" alt="Lista persoanelor căutate" loading="lazy"><figcaption>Lista persoanelor căutate</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Pagina unei persoane</h3>
+      <p>Fotografii, descrierea cazului, istoricul observărilor (cu poză, adresă estimată și link spre hartă) și traseul lor pe hartă. Din această pagină se poate descărca un <strong>dosar PDF</strong> cu toate datele.</p>
+      <figure><img src="propunere/persoana.png" alt="Pagina de detaliu a unei persoane" loading="lazy"><figcaption>Pagina de detaliu a unei persoane</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Raportarea unei observări</h3>
+      <p>Utilizatorul alege punctul pe hartă, descrie ce a văzut și, opțional, atașează o fotografie, care e comparată automat cu lista.</p>
+      <figure><img src="propunere/raportare.png" alt="Fereastra de raportare" loading="lazy"><figcaption>Fereastra de raportare</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Rapoarte <span class="badge">administrator</span></h3>
+      <p>Toate observările primite, cu statusul analizei faciale, cea mai bună potrivire și numărul de potriviri. Lista se actualizează singură când se termină o analiză.</p>
+      <figure><img src="propunere/rapoarte.png" alt="Lista rapoartelor" loading="lazy"><figcaption>Lista rapoartelor</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Statistici <span class="badge">administrator</span></h3>
+      <p>Câte rapoarte au venit în ultimele 7 zile și care sunt persoanele cele mai raportate.</p>
+      <figure><img src="propunere/statistici.png" alt="Statistici" loading="lazy"><figcaption>Statistici</figcaption></figure>
+    </div>
+
+    <div class="screen">
+      <h3>Locația mea</h3>
+      <p>Utilizatorul își setează zona de domiciliu și primește alertă live când cineva din listă e raportat la mai puțin de 10 km.</p>
+      <figure><img src="propunere/locatia-mea.png" alt="Setarea locației pentru alerte" loading="lazy"><figcaption>Setarea locației pentru alerte</figcaption></figure>
+    </div>
+
+    <p class="note warn" style="margin-top:28px">Capturile sunt din mediul de test, cu date puține. De aceea graficele sunt aproape goale și rapoartele nu au încă potriviri.</p>
+  </section>
+
+  <section id="demonstreaza">
+    <h2>Ce demonstrează proiectul</h2>
+    <div class="cards">
+      <div class="card"><h3>Arhitectură distribuită</h3><p>Mai multe servicii, în limbaje diferite (.NET + Python), legate prin mesagerie asincronă.</p></div>
+      <div class="card"><h3>AI aplicat</h3><p>Un pipeline real de recunoaștere facială (detecție, embedding, căutare după similaritate), nu doar un apel la un API extern.</p></div>
+      <div class="card"><h3>Timp real</h3><p>Notificări push către utilizatori, filtrate geografic.</p></div>
+      <div class="card"><h3>Securitate</h3><p>Autentificare centralizată, roluri, chei API între servicii, HTTPS.</p></div>
+      <div class="card"><h3>DevOps</h3><p>Imagini construite local și livrate pe server, deploy și rollback cu scripturi, backup automat zilnic, verificări de sănătate.</p></div>
+    </div>
+  </section>
+
+  <section id="stadiu">
+    <h2>Stadiu actual</h2>
+    <ul class="clean">
+      <li>Aplicația rulează complet în Docker, local și în producție pe un VPS cu domeniu și HTTPS.</li>
+      <li>Există documentație tehnică pentru dezvoltare și producție (<code>docs/</code>).</li>
+      <li>Indexul facial este limitat implicit la 100 de persoane, ca să rămână rapid pe un server mic. Limita se poate ridica din configurare.</li>
+      <li>Nu există încă teste automate.</li>
+    </ul>
+  </section>
+
+  <section id="extindere">
+    <h2>Direcții de extindere</h2>
+    <ul class="clean">
+      <li><strong>Moderare</strong>: un ecran pentru operatori care confirmă sau resping potrivirile AI înainte de orice alertă.</li>
+      <li><strong>Indexul facial într-o bază vectorială</strong> (de ex. pgvector), ca să scaleze la mii de persoane.</li>
+      <li><strong>Aplicație mobilă</strong> cu fotografie directă și locație GPS automată.</li>
+      <li><strong>Alte surse de date</strong> (de ex. Interpol Red Notices, care au tot API public).</li>
+      <li><strong>Teste automate și CI</strong>.</li>
+      <li><strong>Jurnal de audit</strong>: cine a văzut ce raport și când.</li>
+    </ul>
+  </section>
+
+  <section id="etica">
+    <h2>Limite și aspecte etice</h2>
+    <ul class="clean">
+      <li>Recunoașterea facială dă <strong>potriviri probabile, nu identificări</strong>. Orice rezultat trebuie verificat de un om.</li>
+      <li>Fotografiile încărcate pot conține persoane nevinovate. Un sistem real ar avea nevoie de politici de retenție și ștergere a datelor, conforme cu GDPR.</li>
+      <li>Datele FBI sunt publice, dar proiectul nu este afiliat cu FBI și nu trimite nimic către autorități.</li>
+    </ul>
+  </section>
+
+  <hr>
+
+  <section id="arhitectura">
+    <h2>Anexă: arhitectura tehnică</h2>
+    <figure><img src="arhitectura.png" alt="Arhitectură" loading="lazy"><figcaption>Arhitectura sistemului</figcaption></figure>
+
+    <div class="table-wrap" style="margin-top:24px">
+      <table>
+        <thead><tr><th>Componentă</th><th>Tehnologie</th><th>Rol</th></tr></thead>
+        <tbody>
+          <tr><td>Frontend</td><td>Next.js 16, React 19, Tailwind, Leaflet, Recharts</td><td>Interfața web, hărți, grafice</td></tr>
+          <tr><td>Backend</td><td>.NET 9, EF Core, PostgreSQL, SignalR, MassTransit</td><td>API principal, logică, notificări în timp real, import FBI</td></tr>
+          <tr><td>Serviciu AI</td><td>Python, FastAPI, DeepFace (Facenet)</td><td>Recunoaștere facială</td></tr>
+          <tr><td>Serviciu de fișiere</td><td>.NET, stocare compatibilă S3</td><td>Încărcarea și servirea fotografiilor</td></tr>
+          <tr><td>Infrastructură</td><td>Keycloak, RabbitMQ, PostgreSQL, Nginx + HTTPS</td><td>Identitate, cozi de mesaje, bază de date, reverse proxy</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="margin-top:20px">Serviciile comunică prin <strong>cozi de mesaje (RabbitMQ)</strong>, deci analiza AI poate fi lentă sau poate cădea fără să blocheze restul aplicației.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Sightline · proiect educațional / de portofoliu · neafiliat cu FBI</div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Imagine mărită"><img alt=""></div>
+
+<script>
+  (function () {
+    var box = document.getElementById('lightbox');
+    var boxImg = box.querySelector('img');
+    document.querySelectorAll('figure img').forEach(function (img) {
+      img.addEventListener('click', function () {
+        boxImg.src = img.src;
+        boxImg.alt = img.alt;
+        box.classList.add('open');
+      });
+    });
+    box.addEventListener('click', function () { box.classList.remove('open'); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') box.classList.remove('open');
+    });
+
+    var root = document.documentElement;
+    var btn = document.getElementById('themeBtn');
+    try {
+      var saved = localStorage.getItem('propunere-theme');
+      if (saved) root.setAttribute('data-theme', saved);
+    } catch (e) {}
+    btn.addEventListener('click', function () {
+      var current = root.getAttribute('data-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('propunere-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

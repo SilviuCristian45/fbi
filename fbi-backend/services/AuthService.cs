@@ -23,12 +23,17 @@ public class AuthService : IAuthService
     private readonly IMemoryCache _cache;
 
     private readonly MemoryCacheEntryOptions _cacheOptions;
-    
+
+    private readonly ILogger<AuthService> _logger;
+
+    private const string LoginUnavailableMessage = "Autentificarea nu este disponibilă momentan. Încearcă din nou mai târziu.";
+
 
     // Injectăm dependențele exact ca înainte, dar acum în Service
-    public AuthService(IConfiguration configuration, IWebHostEnvironment env, IMemoryCache cache)
+    public AuthService(IConfiguration configuration, IWebHostEnvironment env, IMemoryCache cache, ILogger<AuthService> logger)
     {
         _configuration = configuration;
+        _logger = logger;
 
         // Logica de SSL Bypass (păstrată aici)
         var handler = new HttpClientHandler();
@@ -144,13 +149,24 @@ public class AuthService : IAuthService
         using var form = new FormUrlEncodedContent(keycloakParams);
 
         // Call extern
-        var response = await _httpClient.PostAsync(tokenUrl, form);
+        HttpResponseMessage response;
+        try
+        {
+            response = await _httpClient.PostAsync(tokenUrl, form);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogError(ex, "Login: identity provider indisponibil ({TokenUrl})", tokenUrl);
+            return ApiResponse<LoginResponse>.Error(LoginUnavailableMessage);
+        }
 
-        // 1. Gestionare Eroare
+        // 1. Gestionare Eroare: detaliile raman in log, clientul primeste un mesaj generic
         if (!response.IsSuccessStatusCode)
         {
             var errorContent = await response.Content.ReadAsStringAsync();
-            return ApiResponse<LoginResponse>.Error($"Keycloak Error: {errorContent}");
+            _logger.LogWarning("Login esuat pentru {Username}: {StatusCode} {Error}",
+                request.Username, (int)response.StatusCode, errorContent);
+            return ApiResponse<LoginResponse>.Error(MapLoginError(errorContent));
         }
 
         // 2. Gestionare Succes
@@ -162,6 +178,36 @@ public class AuthService : IAuthService
         }
 
         return ApiResponse<LoginResponse>.Success(tokenData);
+    }
+
+    // Traduce raspunsul de eroare al endpoint-ului de token intr-un mesaj pentru utilizator.
+    private static string MapLoginError(string errorContent)
+    {
+        string? error = null;
+        string? description = null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(errorContent);
+            if (doc.RootElement.TryGetProperty("error", out var e)) error = e.GetString();
+            if (doc.RootElement.TryGetProperty("error_description", out var d)) description = d.GetString();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return LoginUnavailableMessage;
+        }
+
+        if (error != "invalid_grant")
+        {
+            // invalid_client, unauthorized_client, realm lipsa etc.: problema de configurare pe server
+            return LoginUnavailableMessage;
+        }
+
+        return description switch
+        {
+            "Account disabled" => "Contul este dezactivat.",
+            "Account is not fully set up" => "Contul nu este complet configurat. Contactează un administrator.",
+            _ => "Credențiale invalide."
+        };
     }
 
     public async Task<ServiceResult<string>> CreateUserInKeycloakAsync(RegisterRequest request)

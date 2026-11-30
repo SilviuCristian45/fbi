@@ -559,7 +559,7 @@ Already fixed (from git history), so you recognise them if they come back:
 | Symptom | Likely causes | How to check | Fix |
 |---|---|---|---|
 | Container restarts, never healthy | Migration failed; DB/Keycloak/RabbitMQ unreachable or wrong credentials | `scripts/dev-logs.sh backend`: `eroare la migrare`, `Npgsql` exceptions, RabbitMQ connection errors | Fix the migration or credentials; for a broken dev DB: `scripts/dev-reset.sh` |
-| `POST /Auth/login` → 400 `Keycloak Error: ...invalid_client` | `KEYCLOAK_CLIENT_SECRET` ≠ secret in Keycloak | Error body; Keycloak console → client `dotnet` → Credentials | Align the two ([Troubleshooting](../dev/troubleshooting.md#login-fails-with-400)) |
+| `POST /Auth/login` → 400 "Autentificarea nu este disponibilă..." | `KEYCLOAK_CLIENT_SECRET` ≠ secret in Keycloak | Backend log `Login esuat ... invalid_client`; Keycloak console → client `dotnet` → Credentials | Align the two ([Troubleshooting](../dev/troubleshooting.md#login-fails-with-400)) |
 | Login → 400 with a validation message | Username > 10 chars or password > 20 | Response `message` | Use a shorter username, or relax `CreateLoginValidator` |
 | Every call → 401 | No/expired token (1 h lifetime); wrong `Keycloak:Authority` so keys can't be fetched | Browser devtools `Authorization` header; backend log at first request | Log in again; check `Keycloak__Authority` points at `http://keycloak:8080/realms/<realm>` |
 | Every call → 403 | User lacks `USER`/`ADMIN` realm role, or role name case differs | Decode the token (`realm_access.roles`) | Assign the role in Keycloak ([auth-keycloak.md](auth-keycloak.md)) |

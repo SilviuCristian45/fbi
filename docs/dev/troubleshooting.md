@@ -49,6 +49,9 @@ clean tree) or convert it (`dos2unix`).
 ## Login and auth
 
 ### Login fails with 400
+The UI shows only a generic message ("Credențiale invalide." or "Autentificarea
+nu este disponibilă momentan..."); the raw Keycloak error is in the backend log
+(`scripts/dev-logs.sh backend`, line `Login esuat pentru <user>`).
 - The user doesn't exist in the `dotnet` realm (users are not imported), or the
   password is wrong.
 - "Account is not fully set up": the user has a required action (temporary

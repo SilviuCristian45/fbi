@@ -298,7 +298,7 @@ docker compose -f docker-compose.yaml -f docker-compose.dev.yml --env-file .env 
 ### Debugging in the backend
 
 - Breakpoints: the `OnTokenValidated` lambda (roles), `OnMessageReceived`
-  (WebSocket token), `AuthService.LoginAsync` (Keycloak error body),
+  (WebSocket token), `AuthService.LoginAsync` (raw token-endpoint error, also logged as `Login esuat pentru ...`),
   `SurveilanceHub.OnConnectedAsync`.
 - Without a debugger: the backend logs the parsed `realm_access` and roles on
   every authenticated request, and `=== CLAIMS IN TOKEN ===` with every claim
@@ -503,9 +503,13 @@ Fixes security-checklist item 2
   then assigns the role. If the second call fails, the user exists without a
   role (can log in, gets 403). There is no validator for `RegisterRequest`;
   `role` may be any realm role, including Keycloak's built-ins.
-- **Login errors leak Keycloak's body** (`Keycloak Error: {...}`), and every
-  error looks like a 400 to the frontend; wrong password, locked account and
-  required actions all surface as the raw Keycloak error text.
+- **Login errors are generic on purpose.** `MapLoginError` turns the
+  token-endpoint error into "Credențiale invalide." (`invalid_grant`),
+  "Contul este dezactivat.", "Contul nu este complet configurat..." or, for
+  configuration problems (`invalid_client`, missing realm, Keycloak down),
+  "Autentificarea nu este disponibilă momentan...". The raw Keycloak body is
+  only in the backend log (`Login esuat pentru <user>: <status> <body>`).
+  Every error is still a 400 to the frontend.
 - **Username length.** Keycloak allows long usernames, `CreateLoginValidator`
   only 10 characters.
 - **Admin console port in prod.** The local tunnel port must equal
@@ -532,11 +536,11 @@ Already fixed (from git history):
 | Symptom | Likely causes | How to check | Fix |
 |---|---|---|---|
 | Keycloak never healthy | Keycloak DB missing; wrong DB credentials; slow first start | `scripts/dev-logs.sh keycloak` (`database "keycloak" does not exist`, connection errors) | Create the DB ([database-postgres.md](database-postgres.md)) or `scripts/dev-reset.sh`; wait out `start_period` |
-| Login 400 `invalid_client` / `unauthorized_client` | Secret mismatch between `.env` and Keycloak | Error body; console → Clients → `dotnet` → Credentials | Recipe 5.3 |
-| Login 400 `invalid_grant` "Invalid user credentials" | Wrong password, user missing in this realm, or temporarily locked by brute-force detection | Console → Users → the user (lock notice; exact UI wording unverified) | Fix the password; unlock the user; check you're in realm `dotnet` |
-| Login 400 "Account is not fully set up" | Required action (temporary password, verify email) | Console → Users → Required user actions | Clear required actions, set a non-temporary password |
+| Login 400 "Autentificarea nu este disponibilă", log `invalid_client` / `unauthorized_client` | Secret mismatch between `.env` and Keycloak | Backend log `Login esuat`; console → Clients → `dotnet` → Credentials | Recipe 5.3 |
+| Login 400 "Credențiale invalide." (log: `invalid_grant` "Invalid user credentials") | Wrong password, user missing in this realm, or temporarily locked by brute-force detection | Console → Users → the user (lock notice; exact UI wording unverified) | Fix the password; unlock the user; check you're in realm `dotnet` |
+| Login 400 "Contul nu este complet configurat" (log: "Account is not fully set up") | Required action (temporary password, verify email) | Console → Users → Required user actions | Clear required actions, set a non-temporary password |
 | Login 400 validation message | Username > 10 or password > 20 chars | Response `message` | Shorter credentials, or relax `CreateLoginValidator` |
-| Login 400 `Keycloak Error` mentioning a missing realm, or 500 with a connection error | `KEYCLOAK_REALM` renamed after import; Keycloak down | `curl http://localhost:18080/realms/<realm>/.well-known/openid-configuration` | Align the realm name; start Keycloak |
+| Login 400 "Autentificarea nu este disponibilă", log mentions a missing realm or `identity provider indisponibil` | `KEYCLOAK_REALM` renamed after import; Keycloak down | `curl http://localhost:18080/realms/<realm>/.well-known/openid-configuration` | Align the realm name; start Keycloak |
 | Every API call 401 | Token expired (1 h); signature keys changed (`dev-reset` recreated the realm); `Keycloak__Authority` wrong | `WWW-Authenticate` header; decode `exp`; backend startup prints `Authority` | Log in again; fix `Keycloak__Authority` (`http://keycloak:8080/realms/<realm>`) |
 | Every API call 403 | No `USER`/`ADMIN`, wrong case, role added after login | Decode `realm_access.roles` | Assign role, log in again |
 | Admin pages show "Not authorized" for an admin | Token from before the role was assigned | Decode token | Log out and in |

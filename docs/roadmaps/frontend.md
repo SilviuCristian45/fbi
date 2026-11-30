@@ -525,7 +525,7 @@ Already fixed (from git history), so you recognise them if they come back:
 |---|---|---|---|
 | Stuck on "Checking your session…" | JS error before the effect runs; redirect loop | Console errors | Fix the error; clear `localStorage` |
 | Always sent back to `/auth/login` | Token expired (1 h) or rejected (401) | Network: which call returned 401; decode `exp` | Log in again ([backend.md troubleshooting](backend.md#7-troubleshooting) for wrong `Keycloak:Authority`) |
-| Login shows `Keycloak Error: ...` | Wrong credentials, client secret mismatch, username > 10 chars | Error text | [Troubleshooting → Login fails with 400](../dev/troubleshooting.md#login-fails-with-400) |
+| Login shows "Credențiale invalide." or "Autentificarea nu este disponibilă..." | Wrong credentials; client secret mismatch / Keycloak down; username > 10 chars | Backend log `Login esuat pentru ...` (raw Keycloak error) | [Troubleshooting → Login fails with 400](../dev/troubleshooting.md#login-fails-with-400) |
 | Calls go to `localhost:7002` / wrong domain in prod | Image built with the wrong `PUBLIC_URL` or without build args | Devtools Network; `grep -r "localhost" .next/static` inside the image | Rebuild the image (`release-build.sh` with the right `.env.prod`) |
 | "Live alerts off" | WS blocked or 401; token expired at mount | Network → WS status; console `SignalR Start Error` | Check nginx `/hubs/` ([nginx-and-tls.md](nginx-and-tls.md)); log in again |
 | Live updates missing on one page only | Handler registered before `connection` existed, wrong event name, missing `off` | `connection.on` effect deps; compare names with backend | Depend on `connection`; align names |

@@ -41,6 +41,13 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(x =>
 var keycloakConfig = builder.Configuration.GetSection("Keycloak");
 var rabbitMqConfig = builder.Configuration.GetSection("RabbitMq");
 
+foreach (var item in rabbitMqConfig.GetChildren())
+{
+    Console.WriteLine($"{item.Key}: {item.Value}");
+}
+Console.WriteLine($"------------rabbit mqt------------- {rabbitMqConfig["Url"] ?? "123"}");
+var host = rabbitMqConfig["Url"] ?? "localhost";
+ushort port = ushort.TryParse(rabbitMqConfig["Port"], out var parsedPort) ? parsedPort : (ushort)5672;
 builder.Services.AddMassTransit(x =>
 {
     // 👇 1. AICI E LIPSA: Trebuie să înregistrezi consumatorul în container
@@ -50,7 +57,7 @@ builder.Services.AddMassTransit(x =>
     x.UsingRabbitMq((context, cfg) =>
     {
         // Setările de conectare
-        cfg.Host(rabbitMqConfig["Host"] ?? "localhost", "/", h =>
+        cfg.Host(host, port, "/", h =>
         {
             h.Username(rabbitMqConfig["Username"]);
             h.Password(rabbitMqConfig["Password"]);

@@ -8,7 +8,7 @@ public interface IWantedPersonsService
 {
     Task<ServiceResult<PaginatedResponse<WantedPersonSummaryResponse>>> GetAllAsync(PaginatedQueryDto paginatedQueryDto);
     
-     Task<ServiceResult<PaginatedResponse<WantedPersonSummaryResponse>>> GetAllSavedAsync(PaginatedQueryDto paginatedQueryDto, string keycloakId);
+    Task<ServiceResult<PaginatedResponse<WantedPersonSummaryResponse>>> GetAllSavedAsync(PaginatedQueryDto paginatedQueryDto, string keycloakId);
 
     Task<ServiceResult<WantedPersonDetailResponse?>> GetByIdAsync(int id);
 

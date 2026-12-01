@@ -15,10 +15,14 @@
     Nu astepta healthcheck-urile.
 .PARAMETER Timeout
     Secunde de asteptare pentru healthcheck-uri (implicit 900).
+.PARAMETER NestJS
+    Foloseste backend-ul NestJS (fbi-backend-nestjs/) in locul celui .NET (docker-compose.nestjs.yml).
 .EXAMPLE
     scripts\dev-up.ps1
 .EXAMPLE
-    scripts\dev-up.ps1 backend
+    scripts\dev-up.ps1 -NestJS
+.EXAMPLE
+    scripts\dev-up.ps1 -NestJS backend
 #>
 param(
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
@@ -26,10 +30,15 @@ param(
     [switch]$NoBuild,
     [switch]$NoWait,
     [int]$Timeout = 900,
+    [switch]$NestJS,
     [switch]$Help
 )
 
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
+
+if ($NestJS) {
+    $script:ExtraComposeFiles += 'docker-compose.nestjs.yml'
+}
 
 if ($Help -or ($Services -contains '--help') -or ($Services -contains '-h')) {
     Get-Help $PSCommandPath -Detailed
@@ -41,7 +50,8 @@ Assert-EnvFile
 
 $upArgs = @('up', '-d', '--remove-orphans')
 if (-not $NoBuild) { $upArgs += '--build' }
-Write-Info "Pornesc stack-ul de dev (proiect: $(Get-EnvValue 'COMPOSE_PROJECT_NAME'))..."
+$backendLabel = if ($NestJS) { ', backend: NestJS' } else { '' }
+Write-Info "Pornesc stack-ul de dev (proiect: $(Get-EnvValue 'COMPOSE_PROJECT_NAME')$backendLabel)..."
 Invoke-Compose @upArgs @Services
 if ($LASTEXITCODE -ne 0) { Exit-WithError "docker compose up a esuat (vezi mesajele de mai sus)." }
 

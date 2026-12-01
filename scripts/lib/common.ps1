@@ -8,6 +8,7 @@
 $script:RootDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:EnvFile = Join-Path $script:RootDir '.env'
 $script:WaitFailed = @()
+$script:ExtraComposeFiles = @()
 
 function Write-Info([string]$Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
 function Write-Ok([string]$Message) { Write-Host " OK $Message" -ForegroundColor Green }
@@ -43,9 +44,12 @@ function Invoke-Compose {
         '--project-directory', $script:RootDir,
         '-f', (Join-Path $script:RootDir 'docker-compose.yaml'),
         '-f', (Join-Path $script:RootDir 'docker-compose.build.yml'),
-        '-f', (Join-Path $script:RootDir 'docker-compose.dev.yml'),
-        '--env-file', $script:EnvFile
+        '-f', (Join-Path $script:RootDir 'docker-compose.dev.yml')
     )
+    foreach ($extra in $script:ExtraComposeFiles) {
+        if ($extra) { $composeArgs += @('-f', (Join-Path $script:RootDir $extra)) }
+    }
+    $composeArgs += @('--env-file', $script:EnvFile)
     foreach ($a in $args) {
         foreach ($item in @($a)) {
             if ($null -ne $item -and "$item" -ne '') { $composeArgs += [string]$item }

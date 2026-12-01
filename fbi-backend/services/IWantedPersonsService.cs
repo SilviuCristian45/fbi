@@ -25,4 +25,6 @@ public interface IWantedPersonsService
     Task<ServiceResult<PaginatedResponse<ReportDto>>> GetAllReportsAsync(
         PaginatedQueryDto paginatedQueryDto
     );
+
+    Task<ServiceResult<List<GetAliasesDto>>> GetAllAliases();
 }

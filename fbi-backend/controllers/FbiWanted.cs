@@ -154,4 +154,16 @@ public class FbiWanted : ControllerBase {
         return Ok(ApiResponse<PaginatedResponse<ReportDto>>.Success(result.Data));
     }
 
+    [HttpGet("aliases")]
+    [Authorize(Roles = $"{nameof(Role.ADMIN)}")]
+    public async Task<ActionResult<ApiResponse<GetAliasesDto>>> getAllAliases(
+        
+    ) {
+        var result = await _service.GetAllAliases();
+        if (result.Success == false) 
+        {
+            return BadRequest(ApiResponse<List<GetAliasesDto>>.Error(result.ErrorMessage));
+        }
+        return Ok(ApiResponse<List<GetAliasesDto>>.Success(result.Data));
+    }
 }

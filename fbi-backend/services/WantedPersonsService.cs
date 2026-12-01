@@ -47,6 +47,19 @@ public class WantedPersonsService : IWantedPersonsService
 
     }
 
+    public async Task<ServiceResult<List<GetAliasesDto>>> GetAllAliases() {
+        List<GetAliasesDto> parts = new List<GetAliasesDto>();
+        parts.Add(new GetAliasesDto("dwqwdqdqw") );
+        List<GetAliasesDto> items = await _context.WantedPersons
+            .SelectMany(p => p.Aliases)
+            .Where(a => string.IsNullOrEmpty(a.Name) == false)
+            .Select(a => a.Name)
+            .Distinct()
+            .Select(name => new GetAliasesDto(name))
+            .ToListAsync();
+        return ServiceResult.Ok(items);
+    }
+
     public async Task<ServiceResult<OperationStatus>> SavePersonToFavourite(int personId,string username, string keycloakId, bool save) {
         try {
             if (save) {

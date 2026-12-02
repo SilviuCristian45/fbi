@@ -10,7 +10,7 @@
 - About 15 GB of free disk for images and build cache. The AI image alone is
   several GB.
 - Optional, only for running services without Docker: .NET SDK 9 and 10,
-  Node.js 20, Python 3.11.
+  Node.js 20+ (frontend and NestJS backend), Python 3.11.
 
 ## Start the dev stack (Docker)
 
@@ -115,9 +115,40 @@ then rebuild the frontend (`scripts/dev-up.sh frontend`).
 ### Rebuilding a single service
 
 ```bash
-scripts/dev-up.sh backend            # rebuild + recreate backend only
+scripts/dev-up.sh backend            # rebuild + recreate .NET backend only
+scripts/dev-up.sh --nestjs backend   # rebuild + recreate NestJS backend only
 scripts/dev-up.sh frontend           # needed after changing PUBLIC_URL / API_KEY_SHARED
 ```
+
+### Switching between `.NET` and `NestJS` backends
+
+The repo ships both `fbi-backend/` (.NET 9, default) and `fbi-backend-nestjs/`
+(NestJS 11 / TypeScript, drop-in replacement) while migrating incrementally to
+TypeScript. Both share the same PostgreSQL schema, Keycloak realm, RabbitMQ
+queues, and SignalR protocol, so you can switch freely without wiping data or
+touching other services:
+
+```bash
+# Git Bash / Linux — run full stack or rebuild only backend on NestJS
+scripts/dev-up.sh --nestjs
+scripts/dev-up.sh --nestjs backend
+
+# Switch back to .NET
+scripts/dev-up.sh backend
+```
+
+```powershell
+# Windows PowerShell
+.\scripts\dev-up.ps1 -NestJS
+.\scripts\dev-up.ps1 -NestJS backend
+
+# Switch back to .NET
+.\scripts\dev-up.ps1 backend
+```
+
+Under the hood, `--nestjs` / `-NestJS` appends `docker-compose.nestjs.yml`,
+which swaps the `backend` image to `fbi/backend-nestjs:dev` (leaving
+`fbi-backend/` untouched).
 
 `NEXT_PUBLIC_*` values are compiled into the frontend bundle at **build**
 time. Restarting the container is not enough: the image must be rebuilt.
@@ -132,11 +163,13 @@ same queue:
 scripts/dev-up.sh db keycloak rabbitmq minio
 ```
 
-> **RabbitMQ port:** the backend (MassTransit) and `python-ai` (pika) always
-> connect to port **5672**: their config has a host but no port setting. The
-> dev stack publishes AMQP on `15674` by default. To run the backend or
-> `python-ai` natively, set `DEV_RABBITMQ_AMQP_PORT=5672` in `.env` (and stop
-> any other broker on 5672), then `scripts/dev-up.sh rabbitmq`.
+> **RabbitMQ port:** the .NET backend (MassTransit) and `python-ai` (pika)
+> always connect to port **5672**: their config has a host but no port setting.
+> The dev stack publishes AMQP on `15674` by default. To run the `.NET` backend
+> or `python-ai` natively, set `DEV_RABBITMQ_AMQP_PORT=5672` in `.env` (and stop
+> any other broker on 5672), then `scripts/dev-up.sh rabbitmq`. The NestJS
+> backend (`fbi-backend-nestjs/`) reads `RABBITMQ_PORT` directly (default
+> `15674` in `.env.example`), so it works natively with the default dev port.
 
 The examples below use the default `.env.example` values. Replace secrets with
 the ones in your `.env`.
@@ -173,6 +206,23 @@ Bash: use the same names with `export NAME=value`.
 With a native backend on port 7002, the dev nginx still points at the
 container. Either browse the API directly (`http://localhost:7002/swagger`) or
 run the frontend natively with URLs pointing at port 7002 (below).
+
+### Backend — NestJS (`fbi-backend-nestjs/`)
+
+`fbi-backend-nestjs/.env.example` already points at the dev Docker ports
+(`15433` Postgres, `18080` Keycloak, `15674` RabbitMQ):
+
+```bash
+cd fbi-backend-nestjs
+cp .env.example .env    # update secrets if you changed them in the root .env
+npm install
+npm run start:dev       # http://localhost:7002, Swagger at /swagger
+npm test                # Jest unit tests
+```
+
+`src/config/configuration.ts` also accepts the `.NET`-style `Section__Key`
+variables used by `docker-compose.yaml`, so no extra root `.env` variables are
+required when switching via `--nestjs` / `-NestJS`.
 
 ### Frontend (`fbi-frontend/`)
 

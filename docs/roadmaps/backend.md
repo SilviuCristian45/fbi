@@ -1,4 +1,9 @@
-# Backend (`fbi-backend/`)
+# Backend — .NET (`fbi-backend/`)
+
+> **Migration note:** A drop-in TypeScript replacement lives in
+> `fbi-backend-nestjs/` (see [backend-nestjs.md](backend-nestjs.md)). We are
+> migrating incrementally to keep TypeScript across frontend and backend, while
+> keeping `fbi-backend/` intact as the current default.
 
 The main API: REST endpoints, real-time events, the FBI import, PDF dossiers,
 and the bridge between the browser, Keycloak, Postgres and the AI worker.

@@ -29,7 +29,7 @@ const ORDER = {
          "security-checklist.md"],
   // Recommended learning path (docs/roadmaps/README.md)
   roadmaps: ["README.md", "product-roadmap.md", "deploy-and-ops.md", "frontend.md", "auth-keycloak.md", "backend.md",
-             "database-postgres.md", "messaging-rabbitmq.md", "face-recognition.md", "file-api.md",
+             "backend-nestjs.md", "database-postgres.md", "messaging-rabbitmq.md", "face-recognition.md", "file-api.md",
              "nginx-and-tls.md"],
 };
 

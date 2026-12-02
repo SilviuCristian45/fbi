@@ -16,7 +16,7 @@ flowchart TB
         certbot["certbot (prod only)"]
         subgraph app["Application services"]
             frontend["frontend<br/>Next.js :3000"]
-            backend["backend<br/>.NET 9 :7002<br/>REST + SignalR"]
+            backend["backend<br/>.NET 9 or NestJS :7002<br/>REST + SignalR"]
             fileapi["file-api<br/>.NET 10 :7005"]
             ai["python-ai<br/>FastAPI + DeepFace :8006"]
         end
@@ -36,7 +36,7 @@ flowchart TB
     nginx -->|"/realms/ (prod)"| kc
     certbot -.-|"certs + ACME webroot"| nginx
 
-    backend -->|EF Core| db
+    backend -->|EF Core / TypeORM| db
     backend -->|"token, admin API"| kc
     backend -->|AnalyzeFaceCommand| mq
     mq -->|analysis finished| backend
@@ -86,7 +86,7 @@ Compared with the code, it differs as follows:
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` | 8080, management 9000 | db | in Postgres; realm imported from `keycloak/realm-export.json` |
 | `rabbitmq` | `rabbitmq:3.13.7-management-alpine` | 5672, UI 15672 | – | volume `rabbitmq_data` |
 | `minio` | `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` | 9000, console 9001 | – | volume `minio_data` |
-| `backend` | `fbi-backend/` (.NET 9) | 7002 | db, rabbitmq, keycloak | – |
+| `backend` | `fbi-backend/` (.NET 9, default) or `fbi-backend-nestjs/` (NestJS 11 / TS via `docker-compose.nestjs.yml`) | 7002 | db, rabbitmq, keycloak | – |
 | `frontend` | `fbi-frontend/` (Next.js 16) | 3000 | – | – |
 | `python-ai` | `face-recog-microservice/` (Python 3.11) | 8006 | db, rabbitmq | volume `face_index` |
 | `file-api` | `fbi-media-service/` (.NET 10) | 7005 | minio | – |
@@ -116,6 +116,7 @@ Python service and the frontend expose `GET /health` (the frontend serves it at
 | `docker-compose.yaml` | Shared base: services, image names (`${IMAGE_PREFIX:-fbi}/<service>:${IMAGE_TAG:-dev}` for the five own services), healthchecks, internal network, volumes. No `build:`, no published ports, no environment-specific values. Each container receives only the variables it needs. |
 | `docker-compose.build.yml` | The `build:` sections of the five own services (contexts, frontend `NEXT_PUBLIC_*` args derived from `PUBLIC_URL`, OCI revision label). Used by dev and by `scripts/release-build.sh` on the PC, never on the VPS. |
 | `docker-compose.dev.yml` | Debug ports, Keycloak `start-dev`, HTTP nginx (`nginx/templates/dev`), Swagger on. Used together with the build overlay. |
+| `docker-compose.nestjs.yml` | Optional dev overlay that swaps the `backend` service from `fbi-backend/` (.NET 9) to `fbi-backend-nestjs/` (NestJS / TypeScript, image `fbi/backend-nestjs:dev`) without changing any other container. Enabled via `scripts/dev-up.sh --nestjs` or `scripts\dev-up.ps1 -NestJS`. |
 | `docker-compose.prod.yml` | Own images from `.env.release` (`IMAGE_TAG`) with `pull_policy: never`, only nginx public, Keycloak `start` with `KC_HOSTNAME`, `restart: unless-stopped`, log rotation, memory limits, certbot. |
 | `docker-compose.legacy.yaml` | The old single-file setup, kept temporarily until the new flow is verified. |
 
@@ -125,7 +126,7 @@ The VPS never builds anything:
 
 | Where | Step | Compose files |
 |---|---|---|
-| PC | `scripts/dev-up.sh`: dev images `fbi/<service>:dev`, built locally | base + build + dev |
+| PC | `scripts/dev-up.sh`: dev images `fbi/<service>:dev`, built locally (add `--nestjs` / `-NestJS` to build `fbi/backend-nestjs:dev` as `backend`) | base + build + dev (+ nestjs) |
 | PC | `scripts/release-build.sh`: `fbi/<service>:<short-sha>`, from a clean git tree, with the PC's `.env.prod` (`PUBLIC_URL=https://DOMAIN` for the frontend), for `TARGET_PLATFORM` | base + build + prod |
 | PC → VPS | `scripts/release-push.sh`: checks `uname -m` and the VPS commit, sends missing or different images (`docker save \| gzip \| ssh docker load`), runs `prod-deploy.sh --tag` | – |
 | VPS | `scripts/prod-deploy.sh`: checks the images exist, writes `.env.release`, pulls third-party images only, `up -d` | base + prod (+ `--env-file .env.release`) |
@@ -193,10 +194,11 @@ Step by step:
    `Pending`, broadcasts `ReceiveLocation` to every SignalR client and sends
    `ReceiveActivity` to connected users whose saved location is within 10 km
    (Haversine). If the report has a photo, it then sends `AnalyzeFaceCommand`
-   through MassTransit to `queue:<RABBITMQ_QUEUE_ANALYSIS>`. A report without a
-   photo is stored with an empty `FileUrl`, is never sent to the AI worker and
-   is left out of the admin reports list (`GET /api/FbiWanted/reports`); it
-   still shows up in the person's sightings.
+   to `RABBITMQ_QUEUE_ANALYSIS` (via MassTransit in `.NET`, or directly via
+   `amqplib` using the same `{ message: { reportId, imageUrl } }` envelope in
+   NestJS). A report without a photo is stored with an empty `FileUrl`, is never
+   sent to the AI worker and is left out of the admin reports list
+   (`GET /api/FbiWanted/reports`); it still shows up in the person's sightings.
 3. **Analysis.** `python-ai` consumes the queue with pika (one message at a
    time). It reads the MassTransit envelope (`message.ReportId`,
    `message.ImageUrl`) and downloads the photo **by its public URL**. In prod,
@@ -210,9 +212,11 @@ Step by step:
 4. **Write results.** `python-ai` writes **directly to Postgres** (see the
    coupling section below), then publishes `{reportId, success}` as raw JSON to
    `RABBIT_QUEUE_PUBLISH` (= `RABBITMQ_QUEUE_FINISHED`).
-5. **Notify.** The backend's `AnalysisFinishedConsumer` (receive endpoint with
-   `UseRawJsonSerializer`) broadcasts `ReportProcessed` over SignalR. The
-   surveillance feed (`SurveilanceFeed.tsx`) and the reports page update live.
+5. **Notify.** The backend's `AnalysisFinishedConsumer` (MassTransit with
+   `UseRawJsonSerializer` in `.NET`; `RabbitMqService` consumer in NestJS)
+   broadcasts `ReportProcessed` over SignalR (ASP.NET Core SignalR in `.NET`;
+   the SignalR JSON v1 WebSocket gateway `SurveillanceGateway` in NestJS). The
+   reports page and open detail views update live.
 
 If the analysis fails (download error, worker exception), the message is
 acknowledged and the report stays `Pending`: there is no retry and no
@@ -384,8 +388,10 @@ safety net. Both templates are validated with `nginx -t`.
   `auto` (default) runs it only when `"WantedPersons"` is empty (fresh
   database), `always` on every backend start, `never` only after 24 h. A full
   import takes a few minutes (about 60 pages, 0.5 s pause between pages).
-- EF Core migrations run at backend startup (`Database.Migrate()`). If a
-  migration fails, the process exits and the container restarts visibly (see
-  [EF Core migrations](dev/migrations.md)).
+- Database migrations run at backend startup (`Database.Migrate()` in `.NET`,
+  TypeORM `migrationsRun` in NestJS). If a migration fails, the process exits
+  and the container restarts visibly (see [Migrations](dev/migrations.md)).
+  Both backends target the same PascalCase PostgreSQL schema so you can switch
+  between them on an existing database.
 - In prod, the `certbot` container runs `certbot renew` every 12 h, and nginx
   reloads itself every 6 h to pick up renewed certificates.

@@ -15,9 +15,11 @@ a container never sees secrets it doesn't need. Variables written as
 missing.
 
 The services themselves read .NET configuration keys (`Section__Key` env vars
-override `appsettings.json`), `process.env.NEXT_PUBLIC_*` at build time
-(frontend), and `os.getenv` (Python). The tables below show how the root
-variables map to them.
+override `appsettings.json`), `process.env` in `fbi-backend-nestjs/` (which
+accepts **both** standard NestJS keys from `fbi-backend-nestjs/.env.example`
+and the `.NET` `Section__Key` keys injected by `docker-compose.yaml`),
+`process.env.NEXT_PUBLIC_*` at build time (frontend), and `os.getenv` (Python).
+The tables below show how the root variables map to them.
 
 ## Values that must match
 

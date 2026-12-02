@@ -48,7 +48,7 @@ A walkthrough of the entire sighting → face recognition → SignalR flow, alon
 
 | Layer | What's used |
 |---|---|
-| Backend API | .NET 9, ASP.NET Core, EF Core (Npgsql), MassTransit, SignalR, FluentValidation, QuestPDF |
+| Backend API | .NET 9 (`fbi-backend/`, default: ASP.NET Core, EF Core, MassTransit, SignalR, FluentValidation, QuestPDF) **or** drop-in **NestJS 11 / TypeScript** (`fbi-backend-nestjs/`: TypeORM, `amqplib`, SignalR-compatible WebSocket gateway, `pdfkit`, Jest) |
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS 4, react-leaflet, Recharts |
 | AI worker | Python 3.11, FastAPI, DeepFace (Facenet), TensorFlow, pika |
 | File API | .NET 10 minimal API, AWS S3 SDK |
@@ -65,6 +65,12 @@ You only need **Docker** (Docker Desktop on Windows/macOS) and **Git**.
 git clone <repo-url> fbi && cd fbi
 cp .env.example .env
 scripts/dev-up.sh            # Windows PowerShell: .\scripts\dev-up.ps1
+```
+
+To run the drop-in **NestJS / TypeScript** backend instead of the .NET one (we are migrating incrementally to keep TypeScript across both frontend and backend while keeping `fbi-backend/` intact for now — see [fbi-backend-nestjs/README.md](fbi-backend-nestjs/README.md)):
+
+```bash
+scripts/dev-up.sh --nestjs   # Windows PowerShell: .\scripts\dev-up.ps1 -NestJS
 ```
 
 The first build takes a few minutes — the Python image bakes in TensorFlow and the Facenet weights so nothing is downloaded at runtime.
@@ -97,7 +103,8 @@ If you prefer browsing them as rendered HTML with working Mermaid diagrams, run 
 ## Project structure
 
 ```text
-fbi-backend/               .NET 9 main API (REST, SignalR hub, EF Core migrations, FBI scraper)
+fbi-backend/               .NET 9 main API (default; REST, SignalR hub, EF Core migrations, FBI scraper)
+fbi-backend-nestjs/        NestJS 11 / TypeScript drop-in replacement API (TypeORM, amqplib, WS SignalR gateway, Jest)
 fbi-frontend/              Next.js 16 web UI (Martor)
 face-recog-microservice/   Python face-recognition worker (RabbitMQ consumer + FastAPI)
 fbi-media-service/         .NET 10 media upload service (S3)
@@ -106,7 +113,7 @@ keycloak/                  realm export imported on first start
 postgres-init/             creates the Keycloak database on a fresh volume
 scripts/                   dev & prod helper scripts (up, deploy, SSL, backup, restore, face sync)
 docs/                      architecture, dev/prod guides, roadmaps, and demo assets
-docker-compose.yaml        shared base compose file (paired with dev or prod overlays)
+docker-compose.yaml        shared base compose file (paired with dev, prod, or docker-compose.nestjs.yml overlays)
 ```
 
 ## License

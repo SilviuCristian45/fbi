@@ -10,7 +10,8 @@ Monorepo with four app services plus infrastructure, wired together by Docker Co
 
 | Dir | Service | Stack | Port |
 |---|---|---|---|
-| `fbi-backend/` | Main API (`FbiApi`) | .NET 9, EF Core + Npgsql, MassTransit, SignalR | 7002 |
+| `fbi-backend/` | Main API (`FbiApi`, default) | .NET 9, EF Core + Npgsql, MassTransit, SignalR | 7002 |
+| `fbi-backend-nestjs/` | Main API (drop-in TS migration) | NestJS 11, TypeScript, TypeORM, `amqplib`, `ws` (SignalR JSON v1), `pdfkit`, Jest | 7002 |
 | `fbi-frontend/` | UI | Next.js 16 (App Router), React 19, Tailwind 4, react-leaflet, recharts | 3000 |
 | `face-recog-microservice/` | AI worker | Python, FastAPI, DeepFace (Facenet), pika | 8006 |
 | `fbi-media-service/` | File API | .NET minimal API, AWS S3 SDK → MinIO | 7005 |
@@ -21,12 +22,13 @@ Infra: PostgreSQL (app DB `DB_NAME` + Keycloak DB `KEYCLOAK_DB_NAME`, the latter
 
 ## Commands
 
-There are no automated test suites in any service.
+Only `fbi-backend-nestjs/` has an automated test suite (`npm test`, Jest); the other services have no automated tests.
 
 ```bash
 # Dev stack (root .env from .env.example; app at http://localhost:8088)
-scripts/dev-up.sh [service...]        # build + up + wait for healthchecks (PowerShell: scripts\dev-up.ps1)
-scripts/dev-logs.sh [service]         # dev-logs.ps1
+scripts/dev-up.sh [service...]           # build + up + wait for healthchecks (PowerShell: scripts\dev-up.ps1)
+scripts/dev-up.sh --nestjs [service...]  # same, swapping backend to fbi-backend-nestjs/ (PowerShell: scripts\dev-up.ps1 -NestJS)
+scripts/dev-logs.sh [service]            # dev-logs.ps1
 scripts/dev-down.sh                   # keeps volumes (dev-down.ps1)
 scripts/dev-reset.sh                  # deletes dev volumes, asks for confirmation (dev-reset.ps1)
 scripts/healthcheck.sh --dev          # services, RabbitMQ consumers, HTTP; exit 1 on failure
@@ -49,14 +51,21 @@ scripts/build-docs.sh                 # docs/**/*.md -> docs/html/ (gitignored)
 
 # Raw compose (what the scripts wrap)
 docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml --env-file .env up -d --build
+docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml -f docker-compose.nestjs.yml --env-file .env up -d --build
 docker compose -f docker-compose.yaml -f docker-compose.prod.yml --env-file .env.prod --env-file .env.release up -d
 
-# Backend (fbi-backend/)
+# Backend — .NET (fbi-backend/)
 dotnet run
 dotnet build
 dotnet ef migrations add <Name>             # migrations live in fbi-backend/Migrations
 dotnet ef migrations remove
 dotnet ef database update                   # optional: Program.cs calls Database.Migrate() on startup
+
+# Backend — NestJS (fbi-backend-nestjs/), env vars in .env per .env.example
+npm run start:dev
+npm run build
+npm test
+npm run migration:run                       # optional: migrations run automatically on startup
 
 # Frontend (fbi-frontend/), env vars in .env.local per example-env.txt
 npm run dev
@@ -95,6 +104,11 @@ The face vector index lives at `FACE_INDEX_PATH` (Docker: named volume `face_ind
 - `PdfGenerator` (QuestPDF) builds the `/{id}/dossier` download.
 - `Program.cs` runs `Database.Migrate()` on startup and rethrows on failure (the container exits). Swagger is enabled only when `ASPNETCORE_ENVIRONMENT=Development` (the dev compose overlay sets it).
 - Stripe, Supabase, and MailKit are wired in `Program.cs`/csproj but unused by the current features. The Supabase client is still initialized at startup.
+
+### Backend — NestJS (`fbi-backend-nestjs/`)
+- Drop-in TypeScript replacement for `fbi-backend/`, kept side-by-side during the incremental migration (`fbi-backend/` stays untouched). Switched via `docker-compose.nestjs.yml` (`scripts/dev-up.sh --nestjs` / `scripts\dev-up.ps1 -NestJS`), which builds `fbi/backend-nestjs:dev` as the `backend` service on port `7002`.
+- Modular layout under `src/`: `auth/` (Keycloak password grant, JWKS JWT verification, Admin REST API), `wanted-persons/` (CRUD, sightings, stats, reports, `pdfkit` dossier), `users/` (saved home location), `surveillance/` (native `ws` gateway speaking SignalR JSON Hub Protocol v1 on `/hubs/surveillance` + `/negotiate` so `@microsoft/signalr` in the frontend needs zero changes), `messaging/` (`amqplib` publisher/consumer using the `{ message: { reportId, imageUrl } }` envelope expected by `python-ai`), `scraper/` (`@nestjs/schedule` 24 h FBI sync respecting `SCRAPER_RUN_AT_STARTUP`), `database/` (TypeORM entities + `1700000000000-InitialFbiSchema.ts` matching EF Core's exact PascalCase table/column names), `common/` (`ApiResponse`, `PaginatedResponse`, `GlobalExceptionFilter`, `Role`, `ReportStatus`).
+- `src/config/configuration.ts` accepts both NestJS-style env vars (`.env.example`) and the `.NET` `Section__Key` vars from `docker-compose.yaml`. Has Jest unit tests (`npm test`). Keep schema changes synced across `fbi-backend/`, `fbi-backend-nestjs/`, and `face-recog-microservice/main.py` while both backends coexist.
 
 ### Auth
 - Keycloak is the identity provider. `AuthService.Login` performs a password-grant against `Keycloak:TokenUrl` server-side, and the frontend stores the returned JWT in `localStorage["token"]`. User listing and registration go through the Keycloak admin REST client using the client's service account (`ClientCredentialsFlow`), which needs `realm-management` roles `view-users`, `manage-users`, `view-realm` (set in `keycloak/realm-export.json`). `Keycloak:Admin`/`AdminPassword` are only read by the unused `GetAdminToken()`.

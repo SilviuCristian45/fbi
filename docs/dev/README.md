@@ -10,7 +10,7 @@ containerized infrastructure.
 | [Local setup](local-setup.md) | Prerequisites, starting the dev stack (Windows and Linux/macOS), running a service without Docker |
 | [Environment variables](environment.md) | Every variable, who reads it, defaults, values that must match |
 | [Keycloak (local)](keycloak.md) | Realm import, test users, the ADMIN role, resetting |
-| [EF Core migrations](migrations.md) | Adding/removing migrations, how they are applied, the Python coupling |
+| [Migrations (EF Core / TypeORM)](migrations.md) | Adding/removing migrations (.NET and NestJS), how they are applied, the Python coupling |
 | [Testing face recognition](testing-face-recognition.md) | Manual end-to-end test of upload → report → analysis → SignalR |
 | [Troubleshooting](troubleshooting.md) | Common errors and fixes |
 
@@ -18,17 +18,18 @@ containerized infrastructure.
 
 ```bash
 cp .env.example .env              # once (PowerShell: Copy-Item .env.example .env)
-scripts/dev-up.sh                 # build + start + wait for healthchecks
+scripts/dev-up.sh                 # build + start + wait for healthchecks (.NET backend)
+scripts/dev-up.sh --nestjs        # same, using the drop-in NestJS/TypeScript backend
 scripts/dev-logs.sh backend       # follow logs of one service
 scripts/healthcheck.sh --dev      # check services, RabbitMQ consumers, HTTP
 scripts/dev-down.sh               # stop (data is kept)
 scripts/dev-reset.sh              # stop and DELETE all dev data
 ```
 
-On Windows, use the PowerShell equivalents: `scripts\dev-up.ps1`,
-`dev-down.ps1`, `dev-logs.ps1`, `dev-reset.ps1`. The other bash scripts
-(`healthcheck.sh`, `backup.sh`, `sync-faces.sh`, ...) also run on Windows from
-**Git Bash**, with `--dev`.
+On Windows, use the PowerShell equivalents: `scripts\dev-up.ps1` (add `-NestJS`
+for the NestJS backend), `dev-down.ps1`, `dev-logs.ps1`, `dev-reset.ps1`. The
+other bash scripts (`healthcheck.sh`, `backup.sh`, `sync-faces.sh`, ...) also
+run on Windows from **Git Bash**, with `--dev`.
 
 | What | URL |
 |---|---|

@@ -2,12 +2,12 @@
 
 The **active main API** of the project, built with **NestJS 11**, **TypeScript**, **TypeORM**, **`amqplib`**, **`ws`**, **`pdfkit`**, and **Jest** (replacing the legacy `.NET 9` backend `fbi-backend/`).
 
-> **Active backend:** All new backend development happens in `fbi-backend-nestjs/`.
-> The legacy `.NET 9` backend (`fbi-backend/`, see [backend.md](backend.md)) is
-> kept frozen temporarily as a fallback (and is still the default build context
-> in `docker-compose.build.yml` until compose defaults are switched over). Run
-> the NestJS stack via `scripts/dev-up.sh --nestjs` /
-> `scripts\dev-up.ps1 -NestJS`.
+> **Active & default backend:** All new backend development happens in
+> `fbi-backend-nestjs/`, which is the default `backend` build context in
+> `docker-compose.build.yml` (used by `scripts/dev-up.sh`, `scripts\dev-up.ps1`,
+> and `scripts/release-build.sh`). The legacy `.NET 9` backend (`fbi-backend/`,
+> see [backend.md](backend.md)) is kept frozen temporarily as a fallback via
+> `scripts/dev-up.sh --dotnet` / `scripts\dev-up.ps1 -DotNet`.
 
 ## Why we switched to NestJS
 
@@ -64,7 +64,7 @@ flowchart LR
 | `src/database/` | `data-source.ts`, TypeORM `entities/` (PascalCase table & column names matching EF Core), `migrations/1700000000000-InitialFbiSchema.ts`, `transformers/numeric.transformer.ts`. |
 | `src/common/` | `ApiResponse`, `PaginatedQueryDto` (tested), `PaginatedResponse`, `GlobalExceptionFilter`, `Role`, `ReportStatus`, `@CurrentUser`, `@Roles`. |
 | `Dockerfile` | Multi-stage Node 22 build (`npm ci` + `nest build` → slim runtime). |
-| `docker-compose.nestjs.yml` (repo root) | Compose overlay replacing the `backend` image with `fbi/backend-nestjs:dev`. |
+| `docker-compose.build.yml` (repo root) | Builds `fbi-backend-nestjs/` as the default `backend` image (`${IMAGE_PREFIX}/backend:<tag>`) for dev and prod releases. |
 
 ## 3. Key implementation details
 
@@ -96,21 +96,21 @@ Because `docker-compose.yaml` injects `.NET`-style keys (`ConnectionStrings__Def
 
 ```bash
 # Git Bash / Linux
-scripts/dev-up.sh --nestjs             # full stack with NestJS backend
-scripts/dev-up.sh --nestjs backend     # rebuild + restart NestJS backend only
+scripts/dev-up.sh                      # full stack with NestJS backend (default)
+scripts/dev-up.sh backend              # rebuild + restart NestJS backend only
 scripts/dev-logs.sh backend            # tail backend logs
 
-# Switch back to .NET
-scripts/dev-up.sh backend
+# Legacy .NET fallback
+scripts/dev-up.sh --dotnet backend
 ```
 
 ```powershell
 # Windows PowerShell
-.\scripts\dev-up.ps1 -NestJS
-.\scripts\dev-up.ps1 -NestJS backend
-
-# Switch back to .NET
+.\scripts\dev-up.ps1
 .\scripts\dev-up.ps1 backend
+
+# Legacy .NET fallback
+.\scripts\dev-up.ps1 -DotNet backend
 ```
 
 ### Natively (against Docker infra)
@@ -136,4 +136,4 @@ npm run build          # TypeScript -> dist/
 
 - **Legacy `.NET` fallback:** `fbi-backend/` is frozen, but if you still need to fall back to it during transition, mirror any table/column changes in EF Core (`fbi-backend/Migrations/`). Always keep `face-recog-microservice/main.py` in sync if a migration touches `"WantedPersons"`, `"WantedImages"`, `"LocationWantedPersons"`, or `"PersonMatchResults"`.
 - **PascalCase identifiers:** Never change TypeORM entity `@Entity('WantedPersons')` or `@Column({ name: '...' })` casings to snake_case — doing so breaks compatibility with existing EF Core databases and `python-ai`'s raw SQL.
-- **Production release scripts:** `docker-compose.nestjs.yml` is currently wired into the dev scripts (`dev-up.sh` / `dev-up.ps1`). When you are ready to switch production (`scripts/release-build.sh` / `docker-compose.build.yml`), update the build context in `docker-compose.build.yml` (or promote the overlay) before retiring `fbi-backend/`.
+- **Production release scripts:** `docker-compose.build.yml` builds `fbi-backend-nestjs/` as `${IMAGE_PREFIX}/backend:<tag>`, so `scripts/release-build.sh` and `scripts/release-push.sh` package and deploy NestJS automatically.

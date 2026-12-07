@@ -1,10 +1,10 @@
 # Backend — .NET (`fbi-backend/`, legacy)
 
 > **Legacy / frozen backend:** **`fbi-backend-nestjs/`** (see
-> [backend-nestjs.md](backend-nestjs.md)) is now the active backend for all new
-> development going forward. `fbi-backend/` is kept frozen temporarily for
-> reference/fallback (and remains the default build context in
-> `docker-compose.build.yml` until compose defaults are switched over).
+> [backend-nestjs.md](backend-nestjs.md)) is now the active and default backend
+> for all new development (both dev and `release-build.sh`). `fbi-backend/` is
+> kept frozen temporarily for reference/fallback via `scripts/dev-up.sh --dotnet`
+> / `scripts\dev-up.ps1 -DotNet` (`docker-compose.dotnet.yml`).
 
 The main API: REST endpoints, real-time events, the FBI import, PDF dossiers,
 and the bridge between the browser, Keycloak, Postgres and the AI worker.

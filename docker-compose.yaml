@@ -135,12 +135,15 @@ services:
       start_period: 20s
 
   # --------------------------------------------------------------------------
-  # Backend .NET (FbiApi). Migratiile EF ruleaza automat la startup
-  # (Database.Migrate()); daca migrarea esueaza, procesul se opreste.
+  # Backend NestJS (fbi-backend-nestjs). Migratiile TypeORM ruleaza automat la
+  # startup (migrationsRun: true); daca migrarea esueaza, procesul se opreste.
+  # configuration.ts accepta si variabilele Section__Key de mai jos (compatibile
+  # cu fallback-ul legacy .NET din docker-compose.dotnet.yml).
   # --------------------------------------------------------------------------
   backend:
     image: ${IMAGE_PREFIX:-fbi}/backend:${IMAGE_TAG:-dev}
     environment:
+      PORT: "7002"
       ASPNETCORE_URLS: "http://+:7002"
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${DB_NAME:?};Username=${DB_USER:?};Password=${DB_PASSWORD:?}"
       Keycloak__Authority: http://keycloak:8080/realms/${KEYCLOAK_REALM:?}
@@ -181,7 +184,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      # Migratiile EF ruleaza inainte ca API-ul sa raspunda (la primul start: toata schema)
+      # Migratiile ruleaza inainte ca API-ul sa raspunda (la primul start: toata schema)
       start_period: 120s
 
   # --------------------------------------------------------------------------

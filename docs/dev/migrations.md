@@ -27,7 +27,7 @@ npm run migration:run
 ```
 
 Then rebuild the NestJS backend to apply it in the dev stack:
-`scripts/dev-up.sh --nestjs backend` (PowerShell: `.\scripts\dev-up.ps1 -NestJS backend`).
+`scripts/dev-up.sh backend` (PowerShell: `.\scripts\dev-up.ps1 backend`).
 
 > **PascalCase convention:** keep table and column names in PascalCase (matching
 > the existing schema) so `face-recog-microservice/main.py` and existing

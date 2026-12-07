@@ -18,16 +18,16 @@ containerized infrastructure.
 
 ```bash
 cp .env.example .env              # once (PowerShell: Copy-Item .env.example .env)
-scripts/dev-up.sh --nestjs        # build + start + wait for healthchecks (active NestJS backend)
-scripts/dev-up.sh                 # same, using the legacy .NET backend
+scripts/dev-up.sh                 # build + start + wait for healthchecks (NestJS backend, default)
+scripts/dev-up.sh --dotnet        # same, using the legacy .NET backend fallback
 scripts/dev-logs.sh backend       # follow logs of one service
 scripts/healthcheck.sh --dev      # check services, RabbitMQ consumers, HTTP
 scripts/dev-down.sh               # stop (data is kept)
 scripts/dev-reset.sh              # stop and DELETE all dev data
 ```
 
-On Windows, use the PowerShell equivalents: `scripts\dev-up.ps1 -NestJS`
-(active NestJS backend; omit `-NestJS` for legacy `.NET`), `dev-down.ps1`, `dev-logs.ps1`, `dev-reset.ps1`. The
+On Windows, use the PowerShell equivalents: `scripts\dev-up.ps1`
+(NestJS backend by default; add `-DotNet` for legacy `.NET`), `dev-down.ps1`, `dev-logs.ps1`, `dev-reset.ps1`. The
 other bash scripts (`healthcheck.sh`, `backup.sh`, `sync-faces.sh`, ...) also
 run on Windows from **Git Bash**, with `--dev`.
 

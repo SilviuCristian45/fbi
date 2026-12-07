@@ -1,0 +1,21 @@
+# ============================================================================
+# OVERLAY DOTNET (legacy) - inlocuieste serviciul `backend` (NestJS, implicit)
+# cu backend-ul legacy `.NET 9` (`fbi-backend/`).
+#
+# Imaginea legacy are nume separat (`backend-dotnet`) ca sa nu suprascrie
+# imaginea implicita `backend` (NestJS).
+#
+# Utilizare:
+#   PowerShell : scripts\dev-up.ps1 -DotNet [serviciu...]
+#   Git Bash   : scripts/dev-up.sh --dotnet [serviciu...]
+#   Raw compose: docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml -f docker-compose.dotnet.yml --env-file .env up -d --build
+# ============================================================================
+
+services:
+  backend:
+    image: ${IMAGE_PREFIX:-fbi}/backend-dotnet:${IMAGE_TAG:-dev}
+    build:
+      context: ./fbi-backend
+      labels:
+        org.opencontainers.image.revision: ${GIT_SHA:-dev}
+        org.opencontainers.image.source: fbi

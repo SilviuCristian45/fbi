@@ -64,10 +64,10 @@ You only need **Docker** (Docker Desktop on Windows/macOS) and **Git**.
 ```bash
 git clone <repo-url> fbi && cd fbi
 cp .env.example .env
-scripts/dev-up.sh --nestjs   # Windows PowerShell: .\scripts\dev-up.ps1 -NestJS
+scripts/dev-up.sh            # Windows PowerShell: .\scripts\dev-up.ps1
 ```
 
-We use the **NestJS / TypeScript** backend (`fbi-backend-nestjs/`) going forward to keep TypeScript across both frontend and backend (see [fbi-backend-nestjs/README.md](fbi-backend-nestjs/README.md)). Omitting `--nestjs` / `-NestJS` runs the legacy `.NET 9` backend (`fbi-backend/`), kept temporarily as a fallback until compose defaults are switched over.
+The stack builds and runs the **NestJS / TypeScript** backend (`fbi-backend-nestjs/`) by default (see [fbi-backend-nestjs/README.md](fbi-backend-nestjs/README.md)). Pass `--dotnet` / `-DotNet` if you ever need to fall back to the frozen legacy `.NET 9` backend (`fbi-backend/`).
 
 The first build takes a few minutes — the Python image bakes in TensorFlow and the Facenet weights so nothing is downloaded at runtime.
 
@@ -109,7 +109,7 @@ keycloak/                  realm export imported on first start
 postgres-init/             creates the Keycloak database on a fresh volume
 scripts/                   dev & prod helper scripts (up, deploy, SSL, backup, restore, face sync)
 docs/                      architecture, dev/prod guides, roadmaps, and demo assets
-docker-compose.yaml        shared base compose file (paired with dev, prod, or docker-compose.nestjs.yml overlays)
+docker-compose.yaml        shared base compose file (paired with build, dev, prod, or legacy dotnet overlays)
 ```
 
 ## License

@@ -2,7 +2,7 @@
 
 **Backend-ul activ / principal** al proiectului, construit în **NestJS 11 + TypeScript** (înlocuiește backend-ul legacy `.NET 9` din `fbi-backend/`), păstrând compatibilitate drop-in cu tot restul stack-ului.
 
-> **Notă:** De acum înainte toată dezvoltarea nouă de backend se face în `fbi-backend-nestjs/`. Folderul `fbi-backend/` (.NET 9) este păstrat temporar înghețat ca fallback (și rămâne contextul implicit în `docker-compose.build.yml` până la trecerea completă a scripturilor de build/release).
+> **Notă:** De acum înainte `fbi-backend-nestjs/` este backend-ul **activ și implicit** (inclusiv în `docker-compose.build.yml` și `scripts/release-build.sh`). Folderul `fbi-backend/` (.NET 9) este păstrat temporar înghețat ca fallback (`--dotnet` / `-DotNet`).
 
 ## De ce folosim NestJS de acum înainte
 
@@ -42,25 +42,25 @@ npm run start:prod # Rulare build de producție
 
 ## Utilizare cu Docker Compose
 
-Stack-ul include overlay-ul `docker-compose.nestjs.yml` și suport direct în scripturile `dev-up`:
+`fbi-backend-nestjs/` este construit și rulat **implicit** de `docker-compose.build.yml` (atât în dev, cât și la `scripts/release-build.sh`):
 
 ```powershell
-# PowerShell — tot stack-ul cu backend-ul NestJS
-scripts\dev-up.ps1 -NestJS
+# PowerShell — tot stack-ul cu backend-ul NestJS (implicit)
+scripts\dev-up.ps1
 
 # PowerShell — doar rebuild + restart pentru backend NestJS
-scripts\dev-up.ps1 -NestJS backend
+scripts\dev-up.ps1 backend
 ```
 
 ```bash
-# Git Bash / Linux — tot stack-ul cu backend-ul NestJS
-scripts/dev-up.sh --nestjs
+# Git Bash / Linux — tot stack-ul cu backend-ul NestJS (implicit)
+scripts/dev-up.sh
 
 # Git Bash / Linux — doar rebuild + restart pentru backend NestJS
-scripts/dev-up.sh --nestjs backend
+scripts/dev-up.sh backend
 
 # Raw docker compose
-docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml -f docker-compose.nestjs.yml --env-file .env up -d --build
+docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml --env-file .env up -d --build
 ```
 
-Pentru a reveni la backend-ul `.NET`, rulează din nou `scripts\dev-up.ps1 backend` (sau `scripts/dev-up.sh backend`) fără flag-ul `-NestJS` / `--nestjs`. Folderul original `fbi-backend/` rămâne neatins.
+Dacă ai nevoie vreodată de fallback la backend-ul legacy `.NET`, rulează `scripts\dev-up.ps1 -DotNet backend` (sau `scripts/dev-up.sh --dotnet backend`, care încarcă `docker-compose.dotnet.yml`).

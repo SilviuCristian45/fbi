@@ -15,14 +15,16 @@
     Nu astepta healthcheck-urile.
 .PARAMETER Timeout
     Secunde de asteptare pentru healthcheck-uri (implicit 900).
+.PARAMETER DotNet
+    Foloseste backend-ul legacy .NET (fbi-backend/) in locul celui NestJS (docker-compose.dotnet.yml).
 .PARAMETER NestJS
-    Foloseste backend-ul NestJS (fbi-backend-nestjs/) in locul celui .NET (docker-compose.nestjs.yml).
+    (Implicit) Pastrat pentru compatibilitate; NestJS este deja backend-ul implicit.
 .EXAMPLE
     scripts\dev-up.ps1
 .EXAMPLE
-    scripts\dev-up.ps1 -NestJS
+    scripts\dev-up.ps1 backend
 .EXAMPLE
-    scripts\dev-up.ps1 -NestJS backend
+    scripts\dev-up.ps1 -DotNet
 #>
 param(
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
@@ -30,14 +32,15 @@ param(
     [switch]$NoBuild,
     [switch]$NoWait,
     [int]$Timeout = 900,
+    [switch]$DotNet,
     [switch]$NestJS,
     [switch]$Help
 )
 
 . (Join-Path $PSScriptRoot 'lib\common.ps1')
 
-if ($NestJS) {
-    $script:ExtraComposeFiles += 'docker-compose.nestjs.yml'
+if ($DotNet) {
+    $script:ExtraComposeFiles += 'docker-compose.dotnet.yml'
 }
 
 if ($Help -or ($Services -contains '--help') -or ($Services -contains '-h')) {
@@ -50,7 +53,7 @@ Assert-EnvFile
 
 $upArgs = @('up', '-d', '--remove-orphans')
 if (-not $NoBuild) { $upArgs += '--build' }
-$backendLabel = if ($NestJS) { ', backend: NestJS' } else { '' }
+$backendLabel = if ($DotNet) { ', backend: .NET (legacy)' } else { '' }
 Write-Info "Pornesc stack-ul de dev (proiect: $(Get-EnvValue 'COMPOSE_PROJECT_NAME')$backendLabel)..."
 Invoke-Compose @upArgs @Services
 if ($LASTEXITCODE -ne 0) { Exit-WithError "docker compose up a esuat (vezi mesajele de mai sus)." }

@@ -18,7 +18,7 @@
 ```bash
 git clone <repo-url> fbi && cd fbi
 cp .env.example .env
-scripts/dev-up.sh --nestjs
+scripts/dev-up.sh
 ```
 
 Windows PowerShell:
@@ -26,7 +26,7 @@ Windows PowerShell:
 ```powershell
 git clone <repo-url> fbi; cd fbi
 Copy-Item .env.example .env
-.\scripts\dev-up.ps1 -NestJS
+.\scripts\dev-up.ps1
 ```
 
 If PowerShell refuses to run scripts ("running scripts is disabled on this
@@ -37,7 +37,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
 or run a script with
-`powershell -ExecutionPolicy Bypass -File .\scripts\dev-up.ps1 -NestJS`.
+`powershell -ExecutionPolicy Bypass -File .\scripts\dev-up.ps1`.
 
 `dev-up` builds the images, starts everything in the background, waits until
 every healthcheck is green and prints the URLs. The first build takes a while
@@ -116,40 +116,41 @@ then rebuild the frontend (`scripts/dev-up.sh frontend`).
 ### Rebuilding a single service
 
 ```bash
-scripts/dev-up.sh --nestjs backend   # rebuild + recreate active NestJS backend only
+scripts/dev-up.sh backend            # rebuild + recreate NestJS backend only (default)
 scripts/dev-up.sh frontend           # needed after changing PUBLIC_URL / API_KEY_SHARED
-scripts/dev-up.sh backend            # rebuild + recreate legacy .NET backend only
+scripts/dev-up.sh --dotnet backend   # rebuild + recreate legacy .NET backend only
 ```
 
 ### Active `NestJS` backend vs. legacy `.NET` backend
 
-`fbi-backend-nestjs/` (NestJS 11 / TypeScript) is now the **active backend** for
-all new development. `fbi-backend/` (.NET 9) is kept frozen temporarily as a
-legacy fallback (and is still the default build context in
-`docker-compose.build.yml` until compose defaults are switched over). Both share
-the same PostgreSQL schema, Keycloak realm, RabbitMQ queues, and SignalR
+`fbi-backend-nestjs/` (NestJS 11 / TypeScript) is the **active and default
+backend** in `docker-compose.build.yml` (for both dev and `release-build.sh`).
+`fbi-backend/` (.NET 9) is kept frozen temporarily as a legacy fallback. Both
+share the same PostgreSQL schema, Keycloak realm, RabbitMQ queues, and SignalR
 protocol, so you can switch without wiping data or touching other services:
 
 ```bash
-# Git Bash / Linux — active NestJS backend (recommended)
-scripts/dev-up.sh --nestjs
-scripts/dev-up.sh --nestjs backend
+# Git Bash / Linux — active NestJS backend (default)
+scripts/dev-up.sh
+scripts/dev-up.sh backend
 
 # Legacy .NET backend (fallback only)
-scripts/dev-up.sh backend
+scripts/dev-up.sh --dotnet
+scripts/dev-up.sh --dotnet backend
 ```
 
 ```powershell
-# Windows PowerShell — active NestJS backend (recommended)
-.\scripts\dev-up.ps1 -NestJS
-.\scripts\dev-up.ps1 -NestJS backend
+# Windows PowerShell — active NestJS backend (default)
+.\scripts\dev-up.ps1
+.\scripts\dev-up.ps1 backend
 
 # Legacy .NET backend (fallback only)
-.\scripts\dev-up.ps1 backend
+.\scripts\dev-up.ps1 -DotNet
+.\scripts\dev-up.ps1 -DotNet backend
 ```
 
-Under the hood, `--nestjs` / `-NestJS` appends `docker-compose.nestjs.yml`,
-which swaps the `backend` image to `fbi/backend-nestjs:dev`.
+Under the hood, `--dotnet` / `-DotNet` appends `docker-compose.dotnet.yml`,
+which swaps the `backend` image to `fbi/backend-dotnet:dev`.
 
 `NEXT_PUBLIC_*` values are compiled into the frontend bundle at **build**
 time. Restarting the container is not enough: the image must be rebuilt.
@@ -190,7 +191,7 @@ npm test                # Jest unit tests
 
 `src/config/configuration.ts` also accepts the `.NET`-style `Section__Key`
 variables used by `docker-compose.yaml`, so no extra root `.env` variables are
-required when running via `--nestjs` / `-NestJS`.
+required when running in Docker Compose.
 
 With a native backend on port 7002, the dev nginx still points at the
 container. Either browse the API directly (`http://localhost:7002/swagger`) or

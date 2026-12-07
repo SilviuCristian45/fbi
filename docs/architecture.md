@@ -86,7 +86,7 @@ Compared with the code, it differs as follows:
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` | 8080, management 9000 | db | in Postgres; realm imported from `keycloak/realm-export.json` |
 | `rabbitmq` | `rabbitmq:3.13.7-management-alpine` | 5672, UI 15672 | – | volume `rabbitmq_data` |
 | `minio` | `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` | 9000, console 9001 | – | volume `minio_data` |
-| `backend` | `fbi-backend-nestjs/` (NestJS 11 / TS, active via `docker-compose.nestjs.yml`) or `fbi-backend/` (.NET 9, legacy) | 7002 | db, rabbitmq, keycloak | – |
+| `backend` | `fbi-backend-nestjs/` (NestJS 11 / TS, default) or `fbi-backend/` (.NET 9, legacy via `docker-compose.dotnet.yml`) | 7002 | db, rabbitmq, keycloak | – |
 | `frontend` | `fbi-frontend/` (Next.js 16) | 3000 | – | – |
 | `python-ai` | `face-recog-microservice/` (Python 3.11) | 8006 | db, rabbitmq | volume `face_index` |
 | `file-api` | `fbi-media-service/` (.NET 10) | 7005 | minio | – |
@@ -116,7 +116,7 @@ Python service and the frontend expose `GET /health` (the frontend serves it at
 | `docker-compose.yaml` | Shared base: services, image names (`${IMAGE_PREFIX:-fbi}/<service>:${IMAGE_TAG:-dev}` for the five own services), healthchecks, internal network, volumes. No `build:`, no published ports, no environment-specific values. Each container receives only the variables it needs. |
 | `docker-compose.build.yml` | The `build:` sections of the five own services (contexts, frontend `NEXT_PUBLIC_*` args derived from `PUBLIC_URL`, OCI revision label). Used by dev and by `scripts/release-build.sh` on the PC, never on the VPS. |
 | `docker-compose.dev.yml` | Debug ports, Keycloak `start-dev`, HTTP nginx (`nginx/templates/dev`), Swagger on. Used together with the build overlay. |
-| `docker-compose.nestjs.yml` | Dev overlay that runs the active NestJS / TypeScript backend (`fbi-backend-nestjs/`, image `fbi/backend-nestjs:dev`) as the `backend` service instead of the legacy `.NET 9` build context in `docker-compose.build.yml`. Enabled via `scripts/dev-up.sh --nestjs` or `scripts\dev-up.ps1 -NestJS`. |
+| `docker-compose.dotnet.yml` | Optional legacy dev overlay that swaps the `backend` service from `fbi-backend-nestjs/` (NestJS, default) back to `fbi-backend/` (.NET 9, image `fbi/backend-dotnet:dev`). Enabled via `scripts/dev-up.sh --dotnet` or `scripts\dev-up.ps1 -DotNet`. |
 | `docker-compose.prod.yml` | Own images from `.env.release` (`IMAGE_TAG`) with `pull_policy: never`, only nginx public, Keycloak `start` with `KC_HOSTNAME`, `restart: unless-stopped`, log rotation, memory limits, certbot. |
 | `docker-compose.legacy.yaml` | The old single-file setup, kept temporarily until the new flow is verified. |
 
@@ -126,7 +126,7 @@ The VPS never builds anything:
 
 | Where | Step | Compose files |
 |---|---|---|
-| PC | `scripts/dev-up.sh --nestjs`: dev images with the active NestJS backend `fbi/backend-nestjs:dev` (omit `--nestjs` / `-NestJS` for legacy `.NET`) | base + build + dev + nestjs |
+| PC | `scripts/dev-up.sh`: dev images `fbi/<service>:dev`, built locally with NestJS backend by default (add `--dotnet` / `-DotNet` for legacy `.NET`) | base + build + dev (+ dotnet) |
 | PC | `scripts/release-build.sh`: `fbi/<service>:<short-sha>`, from a clean git tree, with the PC's `.env.prod` (`PUBLIC_URL=https://DOMAIN` for the frontend), for `TARGET_PLATFORM` | base + build + prod |
 | PC → VPS | `scripts/release-push.sh`: checks `uname -m` and the VPS commit, sends missing or different images (`docker save \| gzip \| ssh docker load`), runs `prod-deploy.sh --tag` | – |
 | VPS | `scripts/prod-deploy.sh`: checks the images exist, writes `.env.release`, pulls third-party images only, `up -d` | base + prod (+ `--env-file .env.release`) |

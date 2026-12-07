@@ -14,13 +14,14 @@ Optiuni:
   --no-build      nu reconstrui imaginile (doar porneste)
   --no-wait       nu astepta healthcheck-urile
   --timeout SEC   cat sa astepte healthcheck-urile (implicit 900)
-  --nestjs        foloseste backend-ul NestJS (fbi-backend-nestjs/) in locul celui .NET
+  --dotnet        foloseste backend-ul legacy .NET (fbi-backend/) in locul celui NestJS
+  --nestjs        (implicit) pastrat pentru compatibilitate
   -h, --help      acest mesaj
 
 Exemple:
-  scripts/dev-up.sh                  # tot stack-ul (.NET backend)
-  scripts/dev-up.sh --nestjs         # tot stack-ul (NestJS backend)
-  scripts/dev-up.sh --nestjs backend # rebuild + restart doar backend NestJS
+  scripts/dev-up.sh                  # tot stack-ul (NestJS backend, implicit)
+  scripts/dev-up.sh backend          # rebuild + restart doar backend NestJS
+  scripts/dev-up.sh --dotnet         # tot stack-ul (legacy .NET backend)
   scripts/dev-up.sh --no-build
 
 Nota: prima rulare dureaza (imaginea AI cu TensorFlow are cativa GB).
@@ -29,13 +30,14 @@ sau API_KEY_SHARED in .env, ruleaza: scripts/dev-up.sh frontend
 USAGE
 }
 
-BUILD=1; WAIT=1; TIMEOUT=900; NESTJS=0; SERVICES=()
+BUILD=1; WAIT=1; TIMEOUT=900; DOTNET=0; SERVICES=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-build) BUILD=0 ;;
     --no-wait) WAIT=0 ;;
     --timeout) TIMEOUT="${2:?--timeout cere o valoare}"; shift ;;
-    --nestjs) NESTJS=1 ;;
+    --dotnet) DOTNET=1 ;;
+    --nestjs) DOTNET=0 ;;
     -h|--help) usage; exit 0 ;;
     -*) die "Optiune necunoscuta: $1 (vezi --help)" ;;
     *) SERVICES+=("$1") ;;
@@ -45,12 +47,12 @@ done
 
 require_docker
 use_env dev
-(( NESTJS )) && OVERLAY_FILES+=(docker-compose.nestjs.yml)
+(( DOTNET )) && OVERLAY_FILES+=(docker-compose.dotnet.yml)
 
 args=(up -d --remove-orphans)
 (( BUILD )) && args+=(--build)
 backend_label=""
-(( NESTJS )) && backend_label=", backend: NestJS"
+(( DOTNET )) && backend_label=", backend: .NET (legacy)"
 info "Pornesc stack-ul de dev (proiect: $(env_get COMPOSE_PROJECT_NAME)${backend_label})..."
 compose "${args[@]}" "${SERVICES[@]}"
 

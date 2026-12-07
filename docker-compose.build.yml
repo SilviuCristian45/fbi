@@ -20,7 +20,7 @@ x-labels: &labels
 services:
   backend:
     build:
-      context: ./fbi-backend
+      context: ./fbi-backend-nestjs
       labels: *labels
 
   frontend:

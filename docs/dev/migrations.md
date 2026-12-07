@@ -1,20 +1,43 @@
-# Database migrations (EF Core & TypeORM)
+# Database migrations (TypeORM & EF Core)
 
-While the project migrates incrementally from `.NET` to `NestJS`, both backends
-share the exact same PostgreSQL database and PascalCase schema:
+**`fbi-backend-nestjs/` (NestJS / TypeORM)** is now the active backend for all
+new development; **`fbi-backend/` (.NET / EF Core)** is kept frozen as a legacy
+fallback. Both target the exact same PostgreSQL database and PascalCase schema:
 
-- **`.NET` (`fbi-backend/`, default):** EF Core migrations live in
-  `fbi-backend/Migrations/`.
-- **`NestJS` (`fbi-backend-nestjs/`):** TypeORM migrations live in
+- **`NestJS` (`fbi-backend-nestjs/`, active):** TypeORM migrations live in
   `fbi-backend-nestjs/src/database/migrations/` (starting with
   `1700000000000-InitialFbiSchema.ts`, which uses `CREATE TABLE IF NOT EXISTS`
   so it runs safely against an existing EF-created database as well as a fresh
   one).
+- **`.NET` (`fbi-backend/`, legacy):** historical EF Core migrations live in
+  `fbi-backend/Migrations/`.
 
-## How migrations are applied (EF Core)
+## NestJS (TypeORM) migrations — active
 
-`Program.cs` calls `context.Database.Migrate()` at startup, in every
-environment. Pending migrations are applied automatically when the backend
+`fbi-backend-nestjs` runs pending TypeORM migrations automatically at startup
+(`migrationsRun: true` in `src/app.module.ts`) against the exact PascalCase
+tables used by `python-ai`.
+
+To run migrations manually against the dev database (using
+`fbi-backend-nestjs/.env`):
+
+```bash
+cd fbi-backend-nestjs
+npm run migration:run
+```
+
+Then rebuild the NestJS backend to apply it in the dev stack:
+`scripts/dev-up.sh --nestjs backend` (PowerShell: `.\scripts\dev-up.ps1 -NestJS backend`).
+
+> **PascalCase convention:** keep table and column names in PascalCase (matching
+> the existing schema) so `face-recog-microservice/main.py` and existing
+> databases stay compatible. If you still need fallback compatibility with
+> `fbi-backend/`, mirror schema changes in EF Core as well.
+
+## Legacy `.NET` (EF Core) migrations
+
+`fbi-backend/` is frozen for reference/fallback. Its `Program.cs` calls `context.Database.Migrate()` at startup, in every
+environment. Pending migrations are applied automatically when the legacy backend
 container starts: after `scripts/dev-up.sh` or `scripts/prod-deploy.sh` (run
 by `scripts/release-push.sh` from the PC).
 
@@ -26,7 +49,7 @@ names the migration as the cause.
 
 `dotnet ef database update` is not needed for normal work.
 
-## Tooling
+### EF Core tooling
 
 ```bash
 dotnet tool install --global dotnet-ef --version 9.*
@@ -44,7 +67,7 @@ export ConnectionStrings__DefaultConnection="Host=localhost;Port=15433;Database=
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=15433;Database=fbi;Username=fbi;Password=dev_db_password"
 ```
 
-## Common commands
+### EF Core common commands
 
 ```bash
 cd fbi-backend
@@ -55,31 +78,9 @@ dotnet ef migrations script --idempotent -o migrate.sql   # review the SQL
 dotnet ef database update                  # optional: apply now instead of at startup
 ```
 
-Then rebuild the backend to apply it in the dev stack:
-`scripts/dev-up.sh backend`.
-
 If you already applied a migration and want to undo it in dev, either roll the
 database back (`dotnet ef database update <PreviousMigration>`, then
 `migrations remove`) or reset the dev data with `scripts/dev-reset.sh`.
-
-## NestJS (TypeORM) migrations
-
-`fbi-backend-nestjs` runs pending TypeORM migrations automatically at startup
-(`migrationsRun: true` in `app.module.ts`) against the same PascalCase tables
-used by EF Core and `python-ai`.
-
-To run migrations manually against the dev database (using
-`fbi-backend-nestjs/.env`):
-
-```bash
-cd fbi-backend-nestjs
-npm run migration:run
-```
-
-**While both `fbi-backend/` and `fbi-backend-nestjs/` coexist:** any schema
-change added to one backend's entities/migrations must be mirrored in the other
-backend (and in `face-recog-microservice/main.py` if it touches the tables
-below) so switching between `.NET` and `NestJS` stays drop-in compatible.
 
 ## Coupling with the Python service
 

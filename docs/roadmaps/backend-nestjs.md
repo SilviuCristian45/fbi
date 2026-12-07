@@ -1,15 +1,15 @@
 # Backend — NestJS (`fbi-backend-nestjs/`)
 
-Drop-in TypeScript replacement for `fbi-backend/` (.NET 9), built with **NestJS 11**, **TypeORM**, **`amqplib`**, **`ws`**, **`pdfkit`**, and **Jest**.
+The **active main API** of the project, built with **NestJS 11**, **TypeScript**, **TypeORM**, **`amqplib`**, **`ws`**, **`pdfkit`**, and **Jest** (replacing the legacy `.NET 9` backend `fbi-backend/`).
 
-> **Coexistence with `.NET`:** `fbi-backend/` is kept intact while we migrate
-> incrementally. Both backends target the exact same PostgreSQL schema,
-> Keycloak realm, RabbitMQ queues, and SignalR client protocol, so you can
-> switch between them at any time via `scripts/dev-up.sh --nestjs` /
-> `scripts\dev-up.ps1 -NestJS`. See [backend.md](backend.md) for the `.NET`
-> implementation.
+> **Active backend:** All new backend development happens in `fbi-backend-nestjs/`.
+> The legacy `.NET 9` backend (`fbi-backend/`, see [backend.md](backend.md)) is
+> kept frozen temporarily as a fallback (and is still the default build context
+> in `docker-compose.build.yml` until compose defaults are switched over). Run
+> the NestJS stack via `scripts/dev-up.sh --nestjs` /
+> `scripts\dev-up.ps1 -NestJS`.
 
-## Why we are migrating to NestJS
+## Why we switched to NestJS
 
 - **Single language across the web stack (TypeScript)** — `fbi-frontend` (Next.js) and the main API share one language, toolchain (`npm`, ESLint, Prettier, TS), and mental model, cutting C# ↔ TypeScript context-switching and opening the door to shared DTO/contract types.
 - **Clean slate without unused legacy dependencies** — drops unused integrations wired into `fbi-backend/` (Stripe, Supabase initialized at startup, MailKit, AutoMapper without profiles).
@@ -134,6 +134,6 @@ npm run build          # TypeScript -> dist/
 
 ## 5. Pitfalls and couplings
 
-- **Two backends, one database:** While `fbi-backend/` and `fbi-backend-nestjs/` coexist, any table/column change must be reflected in **both** EF Core (`fbi-backend/Migrations/`) and TypeORM (`fbi-backend-nestjs/src/database/`), plus `face-recog-microservice/main.py` if it touches `"WantedPersons"`, `"WantedImages"`, `"LocationWantedPersons"`, or `"PersonMatchResults"`.
+- **Legacy `.NET` fallback:** `fbi-backend/` is frozen, but if you still need to fall back to it during transition, mirror any table/column changes in EF Core (`fbi-backend/Migrations/`). Always keep `face-recog-microservice/main.py` in sync if a migration touches `"WantedPersons"`, `"WantedImages"`, `"LocationWantedPersons"`, or `"PersonMatchResults"`.
 - **PascalCase identifiers:** Never change TypeORM entity `@Entity('WantedPersons')` or `@Column({ name: '...' })` casings to snake_case — doing so breaks compatibility with existing EF Core databases and `python-ai`'s raw SQL.
 - **Production release scripts:** `docker-compose.nestjs.yml` is currently wired into the dev scripts (`dev-up.sh` / `dev-up.ps1`). When you are ready to switch production (`scripts/release-build.sh` / `docker-compose.build.yml`), update the build context in `docker-compose.build.yml` (or promote the overlay) before retiring `fbi-backend/`.

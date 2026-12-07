@@ -14,8 +14,8 @@ Python, Keycloak, RabbitMQ and ops get analogies with TypeScript/Node.
 | Guide | Component | Stack | Read it when you... |
 |---|---|---|---|
 | [frontend.md](frontend.md) | `fbi-frontend/` | Next.js 16, React 19, Tailwind 4 | add a page, call a new endpoint, react to a live event |
-| [backend.md](backend.md) | `fbi-backend/` (default) | .NET 9, EF Core, MassTransit, SignalR | maintain or extend the existing .NET API |
-| [backend-nestjs.md](backend-nestjs.md) | `fbi-backend-nestjs/` (migration) | NestJS 11, TypeScript, TypeORM, `amqplib`, `ws`, Jest | work on the drop-in TypeScript backend migration |
+| [backend-nestjs.md](backend-nestjs.md) | `fbi-backend-nestjs/` (active) | NestJS 11, TypeScript, TypeORM, `amqplib`, `ws`, Jest | add an endpoint, change DB schema, debug SignalR or RabbitMQ |
+| [backend.md](backend.md) | `fbi-backend/` (legacy) | .NET 9, EF Core, MassTransit, SignalR | inspect or fall back to the frozen legacy .NET API |
 | [file-api.md](file-api.md) | `fbi-media-service/` + `minio` (Silo) | .NET minimal API, S3 SDK | change uploads, buckets, public file URLs |
 | [face-recognition.md](face-recognition.md) | `face-recog-microservice/` | Python, FastAPI, DeepFace, pika | tune matching, rebuild the index, follow schema changes |
 | [auth-keycloak.md](auth-keycloak.md) | `keycloak/` + backend auth code | Keycloak 26, JWT | add a role or a user, rotate a secret, debug 401/403 |
@@ -39,7 +39,7 @@ flowchart LR
     end
     subgraph apps["Own services"]
         fe["frontend<br/>frontend.md"]
-        be["backend<br/>backend.md"]
+        be["backend<br/>backend-nestjs.md"]
         fa["file-api<br/>file-api.md"]
         ai["python-ai<br/>face-recognition.md"]
     end
@@ -73,7 +73,7 @@ The couplings that bite most often:
 | A queue name | `.env` (`RABBITMQ_QUEUE_*`), backend + python-ai env | Messages go to a queue nobody consumes |
 | A SignalR event name or payload | the matching `connection.on(...)` in the frontend | No error on either side; the UI just doesn't update |
 | `PUBLIC_URL`, `API_KEY_SHARED`, `DOMAIN` | rebuild the frontend image | `NEXT_PUBLIC_*` are compiled into the JS bundle |
-| A Keycloak role name | `fbi-backend/utils/Roles.cs`, `fbi-backend-nestjs/src/common/enums/role.enum.ts`, and the frontend role checks | Role checks are exact, case-sensitive string matches |
+| A Keycloak role name | `fbi-backend-nestjs/src/common/enums/role.enum.ts`, the frontend role checks (and legacy `fbi-backend/utils/Roles.cs` if kept in sync) | Role checks are exact, case-sensitive string matches |
 | `KEYCLOAK_CLIENT_SECRET` in `.env` | the client secret in Keycloak | The realm is imported only once, on first start |
 
 ## Recommended learning path
@@ -91,7 +91,7 @@ previous one.
 3. **[auth-keycloak.md](auth-keycloak.md) (½ day).** Every request carries a
    token; you can't debug the backend without knowing where it comes from and
    how roles get into it.
-4. **[backend.md](backend.md) & [backend-nestjs.md](backend-nestjs.md) (2–3 days).** The center of the system: the existing `.NET 9` API and its drop-in NestJS/TypeScript migration. Do the exercises; they touch DB → API → UI.
+4. **[backend-nestjs.md](backend-nestjs.md) (1–2 days).** The center of the system: the active NestJS / TypeScript API (see [backend.md](backend.md) only if you need to inspect the legacy `.NET 9` implementation).
 5. **[database-postgres.md](database-postgres.md) (½ day).** Now that you know
    the EF entities, see the actual tables, who writes them, and how backups work.
 6. **[messaging-rabbitmq.md](messaging-rabbitmq.md) (½ day).** The async half of

@@ -1,14 +1,16 @@
 # fbi-backend-nestjs
 
-Refactorizarea backend-ului `.NET 9` (`fbi-backend/`) în **NestJS + TypeScript**, păstrând compatibilitate drop-in cu tot restul stack-ului.
+**Backend-ul activ / principal** al proiectului, construit în **NestJS 11 + TypeScript** (înlocuiește backend-ul legacy `.NET 9` din `fbi-backend/`), păstrând compatibilitate drop-in cu tot restul stack-ului.
 
-## De ce migrăm la NestJS
+> **Notă:** De acum înainte toată dezvoltarea nouă de backend se face în `fbi-backend-nestjs/`. Folderul `fbi-backend/` (.NET 9) este păstrat temporar înghețat ca fallback (și rămâne contextul implicit în `docker-compose.build.yml` până la trecerea completă a scripturilor de build/release).
+
+## De ce folosim NestJS de acum înainte
 
 - **Un singur limbaj (TypeScript) pe frontend și backend** — `fbi-frontend` (Next.js / React) și API-ul împart același limbaj, același toolchain (`npm`, TypeScript, ESLint/Prettier) și aceleași modele mentale, fără context-switching constant între C# și TS și cu posibilitatea de a partaja DTO-uri/tipuri între servicii.
 - **Bază curată, fără dependențe nefolosite** — în `fbi-backend/` rămăseseră cablate la startup dependențe nefolosite (Stripe, Supabase, MailKit, AutoMapper fără profiluri). Versiunea NestJS păstrează strict ce folosește efectiv aplicația.
 - **Arhitectură modulară + teste unitare din prima zi** — backend-ul `.NET` nu avea teste automate; `fbi-backend-nestjs` este structurat pe module izolate pe domenii (`auth`, `wanted-persons`, `surveillance`, `messaging`, `scraper`, `users`) cu teste unitare Jest (`*.spec.ts`) incluse.
 - **Integrări directe, mai ușor de depanat** — comunicare directă pe RabbitMQ cu `amqplib` (fără gotcha-urile de configurare/serializare ale MassTransit față de worker-ul Python) și gateway WebSocket compatibil SignalR JSON v1 fără surprize ascunse.
-- **Migrare incrementală, fără risc** — fiind 100% drop-in compatible (aceeași schemă Postgres, același format `ApiResponse<T>`, același protocol SignalR și aceleași cozi RabbitMQ), putem comuta oricând între `.NET` și `NestJS` din Docker Compose fără să modificăm frontend-ul sau serviciul Python AI.
+- **Tranziție fără risc** — fiind 100% drop-in compatible (aceeași schemă Postgres, același format `ApiResponse<T>`, același protocol SignalR și aceleași cozi RabbitMQ), funcționează direct peste baza de date existentă fără modificări în frontend sau în serviciul Python AI.
 
 ## Compatibilitate drop-in cu:
 

@@ -1,9 +1,10 @@
-# Backend — .NET (`fbi-backend/`)
+# Backend — .NET (`fbi-backend/`, legacy)
 
-> **Migration note:** A drop-in TypeScript replacement lives in
-> `fbi-backend-nestjs/` (see [backend-nestjs.md](backend-nestjs.md)). We are
-> migrating incrementally to keep TypeScript across frontend and backend, while
-> keeping `fbi-backend/` intact as the current default.
+> **Legacy / frozen backend:** **`fbi-backend-nestjs/`** (see
+> [backend-nestjs.md](backend-nestjs.md)) is now the active backend for all new
+> development going forward. `fbi-backend/` is kept frozen temporarily for
+> reference/fallback (and remains the default build context in
+> `docker-compose.build.yml` until compose defaults are switched over).
 
 The main API: REST endpoints, real-time events, the FBI import, PDF dossiers,
 and the bridge between the browser, Keycloak, Postgres and the AI worker.

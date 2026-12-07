@@ -9,15 +9,16 @@
   the bash scripts.
 - About 15 GB of free disk for images and build cache. The AI image alone is
   several GB.
-- Optional, only for running services without Docker: .NET SDK 9 and 10,
-  Node.js 20+ (frontend and NestJS backend), Python 3.11.
+- Optional, only for running services without Docker: Node.js 20+ (frontend and
+  active NestJS backend), Python 3.11, .NET SDK 10 (file API; .NET 9 only for
+  the legacy backend).
 
 ## Start the dev stack (Docker)
 
 ```bash
 git clone <repo-url> fbi && cd fbi
 cp .env.example .env
-scripts/dev-up.sh
+scripts/dev-up.sh --nestjs
 ```
 
 Windows PowerShell:
@@ -25,7 +26,7 @@ Windows PowerShell:
 ```powershell
 git clone <repo-url> fbi; cd fbi
 Copy-Item .env.example .env
-.\scripts\dev-up.ps1
+.\scripts\dev-up.ps1 -NestJS
 ```
 
 If PowerShell refuses to run scripts ("running scripts is disabled on this
@@ -36,7 +37,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
 or run a script with
-`powershell -ExecutionPolicy Bypass -File .\scripts\dev-up.ps1`.
+`powershell -ExecutionPolicy Bypass -File .\scripts\dev-up.ps1 -NestJS`.
 
 `dev-up` builds the images, starts everything in the background, waits until
 every healthcheck is green and prints the URLs. The first build takes a while
@@ -115,40 +116,40 @@ then rebuild the frontend (`scripts/dev-up.sh frontend`).
 ### Rebuilding a single service
 
 ```bash
-scripts/dev-up.sh backend            # rebuild + recreate .NET backend only
-scripts/dev-up.sh --nestjs backend   # rebuild + recreate NestJS backend only
+scripts/dev-up.sh --nestjs backend   # rebuild + recreate active NestJS backend only
 scripts/dev-up.sh frontend           # needed after changing PUBLIC_URL / API_KEY_SHARED
+scripts/dev-up.sh backend            # rebuild + recreate legacy .NET backend only
 ```
 
-### Switching between `.NET` and `NestJS` backends
+### Active `NestJS` backend vs. legacy `.NET` backend
 
-The repo ships both `fbi-backend/` (.NET 9, default) and `fbi-backend-nestjs/`
-(NestJS 11 / TypeScript, drop-in replacement) while migrating incrementally to
-TypeScript. Both share the same PostgreSQL schema, Keycloak realm, RabbitMQ
-queues, and SignalR protocol, so you can switch freely without wiping data or
-touching other services:
+`fbi-backend-nestjs/` (NestJS 11 / TypeScript) is now the **active backend** for
+all new development. `fbi-backend/` (.NET 9) is kept frozen temporarily as a
+legacy fallback (and is still the default build context in
+`docker-compose.build.yml` until compose defaults are switched over). Both share
+the same PostgreSQL schema, Keycloak realm, RabbitMQ queues, and SignalR
+protocol, so you can switch without wiping data or touching other services:
 
 ```bash
-# Git Bash / Linux — run full stack or rebuild only backend on NestJS
+# Git Bash / Linux — active NestJS backend (recommended)
 scripts/dev-up.sh --nestjs
 scripts/dev-up.sh --nestjs backend
 
-# Switch back to .NET
+# Legacy .NET backend (fallback only)
 scripts/dev-up.sh backend
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell — active NestJS backend (recommended)
 .\scripts\dev-up.ps1 -NestJS
 .\scripts\dev-up.ps1 -NestJS backend
 
-# Switch back to .NET
+# Legacy .NET backend (fallback only)
 .\scripts\dev-up.ps1 backend
 ```
 
 Under the hood, `--nestjs` / `-NestJS` appends `docker-compose.nestjs.yml`,
-which swaps the `backend` image to `fbi/backend-nestjs:dev` (leaving
-`fbi-backend/` untouched).
+which swaps the `backend` image to `fbi/backend-nestjs:dev`.
 
 `NEXT_PUBLIC_*` values are compiled into the frontend bundle at **build**
 time. Restarting the container is not enough: the image must be rebuilt.
@@ -174,7 +175,28 @@ scripts/dev-up.sh db keycloak rabbitmq minio
 The examples below use the default `.env.example` values. Replace secrets with
 the ones in your `.env`.
 
-### Backend (`fbi-backend/`)
+### Backend — NestJS (`fbi-backend-nestjs/`, active)
+
+`fbi-backend-nestjs/.env.example` already points at the dev Docker ports
+(`15433` Postgres, `18080` Keycloak, `15674` RabbitMQ):
+
+```bash
+cd fbi-backend-nestjs
+cp .env.example .env    # update secrets if you changed them in the root .env
+npm install
+npm run start:dev       # http://localhost:7002, Swagger at /swagger
+npm test                # Jest unit tests
+```
+
+`src/config/configuration.ts` also accepts the `.NET`-style `Section__Key`
+variables used by `docker-compose.yaml`, so no extra root `.env` variables are
+required when running via `--nestjs` / `-NestJS`.
+
+With a native backend on port 7002, the dev nginx still points at the
+container. Either browse the API directly (`http://localhost:7002/swagger`) or
+run the frontend natively with URLs pointing at port 7002 (below).
+
+### Backend — .NET (`fbi-backend/`, legacy)
 
 `appsettings.json` defaults point to a different local setup (realm
 `myrealm`, database `myshopdb` on 5432). Override them with environment
@@ -202,27 +224,6 @@ cd fbi-backend; dotnet run          # http://localhost:7002, Swagger at /swagger
 ```
 
 Bash: use the same names with `export NAME=value`.
-
-With a native backend on port 7002, the dev nginx still points at the
-container. Either browse the API directly (`http://localhost:7002/swagger`) or
-run the frontend natively with URLs pointing at port 7002 (below).
-
-### Backend — NestJS (`fbi-backend-nestjs/`)
-
-`fbi-backend-nestjs/.env.example` already points at the dev Docker ports
-(`15433` Postgres, `18080` Keycloak, `15674` RabbitMQ):
-
-```bash
-cd fbi-backend-nestjs
-cp .env.example .env    # update secrets if you changed them in the root .env
-npm install
-npm run start:dev       # http://localhost:7002, Swagger at /swagger
-npm test                # Jest unit tests
-```
-
-`src/config/configuration.ts` also accepts the `.NET`-style `Section__Key`
-variables used by `docker-compose.yaml`, so no extra root `.env` variables are
-required when switching via `--nestjs` / `-NestJS`.
 
 ### Frontend (`fbi-frontend/`)
 

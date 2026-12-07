@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Educational/portfolio surveillance simulation: users report sightings (photo + map location) of wanted persons scraped from the public FBI API; a Python service runs face recognition asynchronously and the .NET backend pushes real-time alerts over SignalR. Code comments and log messages are largely in Romanian.
+Educational/portfolio surveillance simulation: users report sightings (photo + map location) of wanted persons scraped from the public FBI API; a Python service runs face recognition asynchronously and the NestJS backend (`fbi-backend-nestjs/`, replacing the legacy .NET backend `fbi-backend/`) pushes real-time alerts over SignalR. Code comments and log messages are largely in Romanian.
 
 Monorepo with four app services plus infrastructure, wired together by Docker Compose (base `docker-compose.yaml` + a dev or prod overlay). Full documentation is in `docs/` (`docs/architecture.md`, `docs/dev/`, `docs/prod/`, and `docs/roadmaps/`: one maintainer guide per component with file map, recipes, pitfalls and an improvement roadmap); keep it in sync when changing behavior it describes. Known bugs found while writing the roadmaps are listed in `TODO.md`.
 
 | Dir | Service | Stack | Port |
 |---|---|---|---|
-| `fbi-backend/` | Main API (`FbiApi`, default) | .NET 9, EF Core + Npgsql, MassTransit, SignalR | 7002 |
-| `fbi-backend-nestjs/` | Main API (drop-in TS migration) | NestJS 11, TypeScript, TypeORM, `amqplib`, `ws` (SignalR JSON v1), `pdfkit`, Jest | 7002 |
+| `fbi-backend-nestjs/` | Main API (active / primary) | NestJS 11, TypeScript, TypeORM, `amqplib`, `ws` (SignalR JSON v1), `pdfkit`, Jest | 7002 |
+| `fbi-backend/` | Main API (legacy / frozen; still default in `docker-compose.build.yml`) | .NET 9, EF Core + Npgsql, MassTransit, SignalR | 7002 |
 | `fbi-frontend/` | UI | Next.js 16 (App Router), React 19, Tailwind 4, react-leaflet, recharts | 3000 |
 | `face-recog-microservice/` | AI worker | Python, FastAPI, DeepFace (Facenet), pika | 8006 |
 | `fbi-media-service/` | File API | .NET minimal API, AWS S3 SDK → MinIO | 7005 |
@@ -26,8 +26,8 @@ Only `fbi-backend-nestjs/` has an automated test suite (`npm test`, Jest); the o
 
 ```bash
 # Dev stack (root .env from .env.example; app at http://localhost:8088)
-scripts/dev-up.sh [service...]           # build + up + wait for healthchecks (PowerShell: scripts\dev-up.ps1)
-scripts/dev-up.sh --nestjs [service...]  # same, swapping backend to fbi-backend-nestjs/ (PowerShell: scripts\dev-up.ps1 -NestJS)
+scripts/dev-up.sh --nestjs [service...]  # active NestJS backend: build + up + wait for healthchecks (PowerShell: scripts\dev-up.ps1 -NestJS)
+scripts/dev-up.sh [service...]           # legacy .NET backend (PowerShell: scripts\dev-up.ps1)
 scripts/dev-logs.sh [service]            # dev-logs.ps1
 scripts/dev-down.sh                   # keeps volumes (dev-down.ps1)
 scripts/dev-reset.sh                  # deletes dev volumes, asks for confirmation (dev-reset.ps1)
@@ -50,22 +50,22 @@ scripts/build-docs.sh                 # docs/**/*.md -> docs/html/ (gitignored)
 # backup/restore/healthcheck/sync-faces take --dev to target the dev stack. Every script has --help.
 
 # Raw compose (what the scripts wrap)
-docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml --env-file .env up -d --build
 docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml -f docker-compose.nestjs.yml --env-file .env up -d --build
+docker compose -f docker-compose.yaml -f docker-compose.build.yml -f docker-compose.dev.yml --env-file .env up -d --build
 docker compose -f docker-compose.yaml -f docker-compose.prod.yml --env-file .env.prod --env-file .env.release up -d
 
-# Backend — .NET (fbi-backend/)
+# Backend — NestJS (fbi-backend-nestjs/, active), env vars in .env per .env.example
+npm run start:dev
+npm run build
+npm test
+npm run migration:run                       # optional: migrations run automatically on startup
+
+# Backend — .NET (fbi-backend/, legacy)
 dotnet run
 dotnet build
 dotnet ef migrations add <Name>             # migrations live in fbi-backend/Migrations
 dotnet ef migrations remove
 dotnet ef database update                   # optional: Program.cs calls Database.Migrate() on startup
-
-# Backend — NestJS (fbi-backend-nestjs/), env vars in .env per .env.example
-npm run start:dev
-npm run build
-npm test
-npm run migration:run                       # optional: migrations run automatically on startup
 
 # Frontend (fbi-frontend/), env vars in .env.local per example-env.txt
 npm run dev
@@ -97,18 +97,19 @@ Because Python writes EF-managed tables with raw SQL, renaming entities/columns 
 
 The face vector index lives at `FACE_INDEX_PATH` (Docker: named volume `face_index`). It is not committed (`fbi_vectors.pkl` is gitignored); a missing file is a valid empty index (every analysis then returns 0 matches). Entries are `{url, embedding}` keyed by the FBI image URL, not a DB ID. The scraper imports all wanted persons (and stores `poster_classification` / `person_classification`), but only fugitives are recognised: `SYNC_INCLUDE_CLASSIFICATIONS` (empty = default list in `main.py`: `default,ten,terrorist,fraudster,crimes-against-children,kidnapping,law-enforcement-assistance,ecap`; `*` = no filter) selects posters, and with a list victims and ViCAP posters (subject `ViCAP%`) are excluded too. Of those, only `SYNC_MAX_PERSONS` (default 100; 0/empty = no limit, every image) are indexed: `run_sync_job` indexes one image per person (the first, by `WantedImages.Id`, with a detectable face, `enforce_detection=True`) for the first N persons by `WantedPersons.Id`, prunes everything outside that set, waits `SYNC_DELAY_MS` between downloads, retries failed downloads (network error, 429, 5xx) after `SYNC_RETRY_DELAYS` (default `5,15` s; empty = no retries), saves atomically every `SYNC_BATCH_SIZE` persons, remembers no-face URLs in `<index>.noface.json`, downsizes images to `IMAGE_MAX_SIDE` (1280) before detection (also for report photos), and logs `Progress: X/Y` and a final `SYNC FINISHED`/`SYNC FAILED` line (which `scripts/sync-faces.sh` waits for). `GET /index-status` applies the same selection rule and is what the scripts' consistency checks call; keep it in sync with `select_sync_units`. It only runs at startup when `RUN_SYNC_AT_STARTUP` is `true`/`1`/`yes`. After the first FBI import, `scripts/sync-faces.sh --full` is a required setup step (for prod normally run on the PC with `--dev` and pushed with `push-face-index.sh` / `release-push.sh --with-index`). `dev-up`, `prod-deploy` and `healthcheck.sh` warn (without failing) when the index is empty or differs from the expected set (`check_face_index` in `scripts/lib/common.sh`, `Test-FaceIndex` in `common.ps1`, both via `/index-status`). The cron scheduler is commented out. There is also a synchronous `POST /fast-search` (header `X-FBI-Key`); `FaceRecognitionService` wraps it, but its call in `WantedPersonsService` is commented out, so it is currently unused. Each service exposes `GET /health` for Docker healthchecks (frontend: `/health`). The python-ai image bakes in the Facenet weights at build time (no GitHub download at runtime) and sets `PYTHONUNBUFFERED=1` / `MALLOC_ARENA_MAX=2`.
 
-### Backend (`fbi-backend/`)
+### Backend — NestJS (`fbi-backend-nestjs/`, active)
+- Primary backend going forward (all new backend work happens here). Drop-in TypeScript replacement for `fbi-backend/`, selected in Docker Compose via `docker-compose.nestjs.yml` (`scripts/dev-up.sh --nestjs` / `scripts\dev-up.ps1 -NestJS`), which builds `fbi/backend-nestjs:dev` as the `backend` service on port `7002`.
+- Modular layout under `src/`: `auth/` (Keycloak password grant, JWKS JWT verification, Admin REST API), `wanted-persons/` (CRUD, sightings, stats, reports, `pdfkit` dossier), `users/` (saved home location), `surveillance/` (native `ws` gateway speaking SignalR JSON Hub Protocol v1 on `/hubs/surveillance` + `/negotiate` so `@microsoft/signalr` in the frontend needs zero changes), `messaging/` (`amqplib` publisher/consumer using the `{ message: { reportId, imageUrl } }` envelope expected by `python-ai`), `scraper/` (`@nestjs/schedule` 24 h FBI sync respecting `SCRAPER_RUN_AT_STARTUP`), `database/` (TypeORM entities + `1700000000000-InitialFbiSchema.ts` matching the exact PascalCase table/column names), `common/` (`ApiResponse`, `PaginatedResponse`, `GlobalExceptionFilter`, `Role`, `ReportStatus`).
+- `src/config/configuration.ts` accepts both NestJS-style env vars (`.env.example`) and the `.NET` `Section__Key` vars from `docker-compose.yaml`. Has Jest unit tests (`npm test`). Keep schema changes synced with `face-recog-microservice/main.py` (and `fbi-backend/` only if legacy compatibility is still needed).
+
+### Backend — .NET (`fbi-backend/`, legacy)
+- Frozen legacy implementation kept temporarily for reference/fallback (still the default build context in `docker-compose.build.yml` until compose/release scripts are flipped to `fbi-backend-nestjs/`).
 - Layering: `controllers/` → `services/` (interface + impl, registered scoped in `Program.cs`) → `Data/AppDbContext`. Services return `ServiceResult<T>` / `OperationStatus`. Controllers wrap results in `ApiResponse<T>.Success(...)` / `.Error(...)` (`utils/ApiResponse.cs`). Validation errors are also reshaped into `ApiResponse` through `InvalidModelStateResponseFactory`. The frontend expects this envelope (`src/types/api.ts`).
 - FluentValidation validators in `validators/` run automatically. `Mappers/` holds hand-written entity → DTO extension methods (`ToSummaryDto`, `ToDetailDto`, `toReportDto`); AutoMapper is registered (`AddAutoMapper`) but has no profiles.
 - `FbiScraperService` (hosted `BackgroundService`) pages through `https://api.fbi.gov/wanted/v1/list` every 24h and upserts `WantedPerson` with its images, files, aliases and subjects. Whether it also runs at startup is set by `Scraper:RunAtStartup` (env `SCRAPER_RUN_AT_STARTUP`): `auto` (default) only when `WantedPersons` is empty, `always`, or `never`.
 - `PdfGenerator` (QuestPDF) builds the `/{id}/dossier` download.
 - `Program.cs` runs `Database.Migrate()` on startup and rethrows on failure (the container exits). Swagger is enabled only when `ASPNETCORE_ENVIRONMENT=Development` (the dev compose overlay sets it).
 - Stripe, Supabase, and MailKit are wired in `Program.cs`/csproj but unused by the current features. The Supabase client is still initialized at startup.
-
-### Backend — NestJS (`fbi-backend-nestjs/`)
-- Drop-in TypeScript replacement for `fbi-backend/`, kept side-by-side during the incremental migration (`fbi-backend/` stays untouched). Switched via `docker-compose.nestjs.yml` (`scripts/dev-up.sh --nestjs` / `scripts\dev-up.ps1 -NestJS`), which builds `fbi/backend-nestjs:dev` as the `backend` service on port `7002`.
-- Modular layout under `src/`: `auth/` (Keycloak password grant, JWKS JWT verification, Admin REST API), `wanted-persons/` (CRUD, sightings, stats, reports, `pdfkit` dossier), `users/` (saved home location), `surveillance/` (native `ws` gateway speaking SignalR JSON Hub Protocol v1 on `/hubs/surveillance` + `/negotiate` so `@microsoft/signalr` in the frontend needs zero changes), `messaging/` (`amqplib` publisher/consumer using the `{ message: { reportId, imageUrl } }` envelope expected by `python-ai`), `scraper/` (`@nestjs/schedule` 24 h FBI sync respecting `SCRAPER_RUN_AT_STARTUP`), `database/` (TypeORM entities + `1700000000000-InitialFbiSchema.ts` matching EF Core's exact PascalCase table/column names), `common/` (`ApiResponse`, `PaginatedResponse`, `GlobalExceptionFilter`, `Role`, `ReportStatus`).
-- `src/config/configuration.ts` accepts both NestJS-style env vars (`.env.example`) and the `.NET` `Section__Key` vars from `docker-compose.yaml`. Has Jest unit tests (`npm test`). Keep schema changes synced across `fbi-backend/`, `fbi-backend-nestjs/`, and `face-recog-microservice/main.py` while both backends coexist.
 
 ### Auth
 - Keycloak is the identity provider. `AuthService.Login` performs a password-grant against `Keycloak:TokenUrl` server-side, and the frontend stores the returned JWT in `localStorage["token"]`. User listing and registration go through the Keycloak admin REST client using the client's service account (`ClientCredentialsFlow`), which needs `realm-management` roles `view-users`, `manage-users`, `view-realm` (set in `keycloak/realm-export.json`). `Keycloak:Admin`/`AdminPassword` are only read by the unused `GetAdminToken()`.

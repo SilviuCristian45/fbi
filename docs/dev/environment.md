@@ -14,10 +14,11 @@ a container never sees secrets it doesn't need. Variables written as
 `${VAR:?}` in compose are required: compose refuses to start if they are
 missing.
 
-The services themselves read .NET configuration keys (`Section__Key` env vars
-override `appsettings.json`), `process.env` in `fbi-backend-nestjs/` (which
-accepts **both** standard NestJS keys from `fbi-backend-nestjs/.env.example`
-and the `.NET` `Section__Key` keys injected by `docker-compose.yaml`),
+The services themselves read `process.env` in the active NestJS backend
+`fbi-backend-nestjs/` (which accepts **both** standard NestJS keys from
+`fbi-backend-nestjs/.env.example` and the `.NET` `Section__Key` keys injected
+by `docker-compose.yaml`), .NET configuration keys (`Section__Key` env vars
+overriding `appsettings.json` in `fbi-media-service/` and legacy `fbi-backend/`),
 `process.env.NEXT_PUBLIC_*` at build time (frontend), and `os.getenv` (Python).
 The tables below show how the root variables map to them.
 
@@ -141,12 +142,12 @@ reachable from the local network).
 | `BACKUP_REMOTE_KEEP` | = `BACKUP_KEEP` | Backups kept in the remote. |
 | `RCLONE_CONFIG_DIR` | `~/.config/rclone` | Folder with `rclone.conf`. |
 
-### Unused integrations
+### Unused integrations (legacy `.NET` backend only)
 
 `STRIPE_PUB_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK`, `SMTP_SERVER`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SUPABASE_URL`, `SUPABASE_KEY`. These are
-wired in the backend (`Program.cs`, csproj) but not used by current features,
-and can stay empty. The Supabase client is still initialized at startup.
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SUPABASE_URL`, `SUPABASE_KEY`. These
+were wired in the legacy `.NET` backend (`fbi-backend/Program.cs`, csproj) and
+are **not** present in `fbi-backend-nestjs/`; they can stay empty.
 
 ## Variables per service (non-Docker runs)
 
@@ -154,7 +155,8 @@ When a service runs natively, set its own keys directly:
 
 | Service | Keys |
 |---|---|
-| backend | `ConnectionStrings__DefaultConnection`, `Keycloak__{Url,Realm,ClientId,ClientSecret,Authority,TokenUrl}`, `RabbitMq__{Host,Username,Password,Queue,ReceiveQueue}`, `FaceRecognition__{Url,ApiKey}`, `Scraper__RunAtStartup`, `ASPNETCORE_ENVIRONMENT` |
+| backend (NestJS, active) | `PORT`, `DB_{HOST,PORT,NAME,USER,PASSWORD}`, `KEYCLOAK_{URL,REALM,CLIENT_ID,CLIENT_SECRET,AUTHORITY,TOKEN_URL}`, `RABBITMQ_{HOST,PORT,USER,PASSWORD,QUEUE_ANALYSIS,QUEUE_FINISHED}`, `FACE_RECOG_{URL,API_KEY}`, `SCRAPER_RUN_AT_STARTUP` (in `fbi-backend-nestjs/.env`; also accepts legacy `.NET` `Section__Key` vars) |
+| backend (.NET, legacy) | `ConnectionStrings__DefaultConnection`, `Keycloak__{Url,Realm,ClientId,ClientSecret,Authority,TokenUrl}`, `RabbitMq__{Host,Username,Password,Queue,ReceiveQueue}`, `FaceRecognition__{Url,ApiKey}`, `Scraper__RunAtStartup`, `ASPNETCORE_ENVIRONMENT` |
 | file-api | `Minio__{Url,AccessKey,SecretKey,Bucketname,PublicUrl}`, `ApiKey`, `AppPort` |
 | python-ai | `DB_{HOST,PORT,NAME,USER,PASS}`, `RABBIT_{HOST,USER,PASS,QUEUE,QUEUE_PUBLISH}`, `API_KEY`, `RUN_SYNC_AT_STARTUP`, `SYNC_{MAX_PERSONS,DELAY_MS,BATCH_SIZE,INCLUDE_CLASSIFICATIONS}`, `IMAGE_MAX_SIDE`, `IMAGE_URL_REWRITE`, `FACE_INDEX_PATH` |
 | frontend | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WEBSOCKETS_URL`, `NEXT_PUBLIC_FILE_API`, `NEXT_PUBLIC_FILE_API_KEY` (in `fbi-frontend/.env.local`; template: `example-env.txt`) |
